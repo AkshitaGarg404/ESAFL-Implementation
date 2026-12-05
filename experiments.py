@@ -19,8 +19,8 @@ import plot
 from run import build_config, run_and_save
 
 
-def fig4_delays(overrides):
-    """Fig. 4: probability density of the CV delays t_k (Eq. 11).
+def fig4_delays(overrides, out="figures/fig4_delay_pdf.png"):
+    """Fig. 4: probability density of the CV delays t_k (Eq. 11). Returns the delay stats.
 
     Delays change as CVs move, so we sample every CV's t_k every second over
     a window long enough for every CV to cross the whole area several times.
@@ -50,9 +50,13 @@ def fig4_delays(overrides):
     ax.plot(xs, gaussian_kde(clip)(xs), color="blue")
     ax.set(xlabel="Delay (s)", ylabel="Probability Density", title="CV delays (paper Fig. 4)")
     fig.tight_layout()
-    os.makedirs("figures", exist_ok=True)
-    fig.savefig("figures/fig4_delay_pdf.png", dpi=150)
-    print("saved -> figures/fig4_delay_pdf.png")
+    os.makedirs(os.path.dirname(out) or ".", exist_ok=True)
+    fig.savefig(out, dpi=150); plt.close(fig)
+    print(f"saved -> {out}")
+    peak = xs[gaussian_kde(clip)(xs).argmax()]
+    return {"peak_s": float(peak), "median_s": float(q[2]), "p95_s": float(np.percentile(delays, 95)),
+            "max_s": float(delays.max()), "t_comp_min_s": float(net.t_comp.min()),
+            "t_comp_max_s": float(net.t_comp.max())}
 
 
 def _run_if_needed(cfg, tag, rerun):

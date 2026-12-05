@@ -1,0 +1,90 @@
+{
+ "delays": {
+  "peak_s": 1.4258290520194241,
+  "median_s": 1.4964837619965496,
+  "p95_s": 4.360087720991546,
+  "max_s": 5.317513512663882,
+  "t_comp_min_s": 0.5812180410045241,
+  "t_comp_max_s": 5.3154770153507656
+ },
+ "esafl_end_time_s": 1981.5128348968622,
+ "methods": {
+  "mnist_fedavg": {
+   "seeds": 1,
+   "final_acc": 0.97072,
+   "final_acc_per_seed": [
+    0.97072
+   ],
+   "final_val_acc": 0.96688,
+   "final_train_loss": 0.04603356635266751,
+   "rounds_to_90": 40.0,
+   "time_to_90_s": 206.77782339003875,
+   "total_time_s": 10338.881529338847,
+   "acc_at_esafl_end_time": 0.943,
+   "mean_uploads": 46.275
+  },
+  "mnist_fedcs": {
+   "seeds": 1,
+   "final_acc": 0.97014,
+   "final_acc_per_seed": [
+    0.97014
+   ],
+   "final_val_acc": 0.96692,
+   "final_train_loss": 0.05107201624352046,
+   "rounds_to_90": 40.0,
+   "time_to_90_s": 160.0,
+   "total_time_s": 8000.0,
+   "acc_at_esafl_end_time": 0.9485,
+   "mean_uploads": 42.2
+  },
+  "mnist_esafl_lam0.75": {
+   "seeds": 1,
+   "final_acc": 0.96146,
+   "final_acc_per_seed": [
+    0.96146
+   ],
+   "final_val_acc": 0.9590799999999999,
+   "final_train_loss": 0.09740020239302996,
+   "rounds_to_90": 60.0,
+   "time_to_90_s": 90.23527853182235,
+   "total_time_s": 1981.5128348968622,
+   "acc_at_esafl_end_time": 0.9622,
+   "mean_uploads": 39.47
+  },
+  "mnist_esafl_lam1.0": {
+   "seeds": 1,
+   "final_acc": 0.96128,
+   "final_acc_per_seed": [
+    0.96128
+   ],
+   "final_val_acc": 0.95816,
+   "final_train_loss": 0.10245080811994212,
+   "rounds_to_90": 70.0,
+   "time_to_90_s": 100.37998259891513,
+   "total_time_s": 1981.5128348968622,
+   "acc_at_esafl_end_time": 0.9618,
+   "mean_uploads": 39.47
+  },
+  "mnist_esafl_lam1.35": {
+   "seeds": 1,
+   "final_acc": 0.9534999999999998,
+   "final_acc_per_seed": [
+    0.9534999999999998
+   ],
+   "final_val_acc": 0.9484,
+   "final_train_loss": 0.13563336188529748,
+   "rounds_to_90": 150.0,
+   "time_to_90_s": 179.50998900594234,
+   "total_time_s": 1981.5128348968622,
+   "acc_at_esafl_end_time": 0.9544,
+   "mean_uploads": 39.47
+  }
+ },
+ "trends": {
+  "T1": false,
+  "T2": false,
+  "T3": true,
+  "T4": false,
+  "T5": true
+ }
+}

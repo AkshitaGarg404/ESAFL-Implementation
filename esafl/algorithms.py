@@ -188,8 +188,9 @@ def run_esafl(cfg) -> dict:
     A CV is "ready" when train_start + need <= end of the current round.
     """
     s = _Setup(cfg)
+    s.history["age_max"], s.history["top_weight"] = [], []    # per-round staleness diagnostics
     K = cfg.NUM_CVS
-    sigma = cfg.SIGMA_INIT                                       # sigma_1 = sigma_init
+    sigma = cfg.SIGMA_INIT                                      # sigma_1 = sigma_init
     sim_time = 0.0
 
     base = [s.global_state] * K                                  # every CV gets w^0
@@ -226,7 +227,14 @@ def run_esafl(cfg) -> dict:
 
         # ---- Eq. (21): AoI-weighted aggregation at the deadline
         if states:
-            s.global_state = weighted_average(states, aoi_weights(sizes, ages, cfg.LAMBDA))
+            # AGE_CAP > 0 bounds the weight exponent: W(a) = lambda^min(a, cap)
+            # (Sec. V, Assumption 8: the AoI weight is bounded, W_min <= W <= W_max).
+            w_ages = [min(a, cfg.AGE_CAP) for a in ages] if cfg.AGE_CAP > 0 else ages
+            w = aoi_weights(sizes, w_ages, cfg.LAMBDA)
+            s.global_state = weighted_average(states, w)
+            # diagnostics (per round): oldest model, and the largest share one model got
+            s.history["age_max"].append(int(max(ages)))
+            s.history["top_weight"].append(float(max(w) / sum(w)))
 
         # ---- broadcast the new global model ONLY to this round's uploaders
         for k in uploaders:
