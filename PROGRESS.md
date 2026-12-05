@@ -53,7 +53,8 @@ These were set before any iteration was judged.
 | 01 | Drop the extra d^−α term in Eq. 9 | ❌ | ❌ | ✅ | ❌ | ✅ | 2/5 | superseded by 02 |
 | 02 | Delays calibrated to Fig. 4, no upload loss | ❌ | ❌ | ✅ | ❌ | ✅ | 2/5 | **kept** (best Fig. 4 match) |
 | 03 | + bounded AoI weight (Assumption 8), `AGE_CAP=4` | ❌ | ❌ | ✅ | ❌ | ✅ | 2/5 | **kept** (λ=1.35 +1.1 pt; T1 missed by 0.07 pt) |
-| 04 | + global model broadcast to all CVs (Algorithm 1), `BROADCAST_TO_ALL=true` | | | | | | | running |
+| 04 | + global model broadcast to all CVs (Algorithm 1), `BROADCAST_TO_ALL=true` | ❌ | ❌ | ✅ | ❌ | ✅ | 2/5 | neutral, **not adopted** (no measurable effect) |
+| 05 | iteration 03 + FedCS τ = ESAFL's mean round time (1.86 s) | | | | | | | running |
 
 ---
 
@@ -146,7 +147,17 @@ Algorithm 1, §IV-D and both equations agree with each other, so they outweigh t
 
 **Settings:** iteration 03 + `BROADCAST_TO_ALL=true`. Only the three ESAFL runs execute; the baselines are reused automatically.
 
-**Results:** *(running)*
+**Results:** 2/5, no measurable change from iteration 03.
+
+| | ESAFL λ=0.75 | ESAFL λ=1.0 | ESAFL λ=1.35 |
+|---|---|---|---|
+| Iteration 03 | 0.9611 | 0.9609 | 0.9602 |
+| Iteration 04 | 0.9602 | 0.9605 | 0.9604 |
+
+- **Fresher bases, same accuracy.** Model ages dropped (max 20 → 12 rounds), but accuracy moved by at most 0.001, well within seed noise (see D3).
+- **Stale starting models are not what limits ESAFL** at these settings.
+
+**Decision:** neutral, so not adopted. Iteration 03 stays the base, because it is the simpler default code path and iteration 05 reuses its ESAFL runs. `BROADCAST_TO_ALL` stays in the code with the paper contradiction documented (`IMPLEMENTATION_PLAN.md` §3.8), so a reviewer can choose either reading.
 
 **Partial check (round ~1500):** iteration 04 tracks iteration 03 within 0.1 points (λ=0.75: 0.9551 vs 0.9563; λ=1.35: 0.9555 vs 0.9554). Training from fresher global models makes almost no difference, so stale bases are not what holds ESAFL back.
 
