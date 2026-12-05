@@ -193,6 +193,8 @@ def run_esafl(cfg) -> dict:
         return run_esafl_alg1(cfg)
     s = _Setup(cfg)
     s.history["age_max"], s.history["top_weight"] = [], []    # per-round staleness diagnostics
+    s.history["n_act"] = []      # uploads in EVERY round (the eval-round "uploads" are biased:
+                                 # multiples of 10 are also multiples of layers 2, 5, 10)
     K = cfg.NUM_CVS
     sigma = cfg.SIGMA_INIT                                      # sigma_1 = sigma_init
     sim_time = 0.0
@@ -254,6 +256,7 @@ def run_esafl(cfg) -> dict:
 
         # ---- Eq. (12): next round's deadline from this round's participation
         n_act = len(uploaders)
+        s.history["n_act"].append(n_act)
         sim_time = round_end
         s.log(t, sim_time, n_act, sigma=sigma)
         sigma = update_deadline(sigma, n_act, cfg.N_EXPECTED, cfg.SIGMA_BETA,
@@ -284,6 +287,7 @@ def run_esafl_alg1(cfg) -> dict:
 
     s = _Setup(cfg)
     s.history["age_max"], s.history["top_weight"], s.history["base_lag_max"] = [], [], []
+    s.history["n_act"] = []
     K = cfg.NUM_CVS
     sigma = cfg.SIGMA_INIT
     sim_time = 0.0
@@ -322,6 +326,7 @@ def run_esafl_alg1(cfg) -> dict:
         broadcasts.append((round_end, t + 1, s.global_state))        # w^{t+1} to every CV
 
         n_act = len(uploaders)
+        s.history["n_act"].append(n_act)
         sim_time = round_end
         s.log(t, sim_time, n_act, sigma=sigma)
         sigma = update_deadline(sigma, n_act, cfg.N_EXPECTED, cfg.SIGMA_BETA,

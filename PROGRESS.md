@@ -55,6 +55,7 @@ These were set before any iteration was judged.
 | 03 | + bounded AoI weight (Assumption 8), `AGE_CAP=4` | ❌ | ❌ | ✅ | ❌ | ✅ | 2/5 | **kept** (λ=1.35 +1.1 pt; T1 missed by 0.07 pt) |
 | 04 | + global model broadcast to all CVs (Algorithm 1), `BROADCAST_TO_ALL=true` | ❌ | ❌ | ✅ | ❌ | ✅ | 2/5 | neutral, **not adopted** (no measurable effect) |
 | 05 | iteration 03 + FedCS τ = ESAFL's mean round time (1.86 s) | | | | | | | running |
+| 06 | iteration 03 + `N_EXPECTED=35` (4 layers, as in Fig. 3) + FedCS τ = ESAFL's mean round time (2.90 s) | | | | | | | running |
 
 ---
 
@@ -209,5 +210,50 @@ Running runs are checked every 3 minutes with `python replicate.py status --ref 
 **Rule, fixed before seeing the result:** FedCS τ = ESAFL's mean round time = 1.86 s. D2's τ = 2, 3, 4 s runs are reported next to it as a sensitivity check, so a reader can see how much T2 depends on τ.
 
 **Change:** `FEDCS_DEADLINE=1.86`. Only FedCS re-runs. ESAFL never reads τ, so iteration 03's ESAFL results are copied, and FedAvg is reused automatically.
+
+**Results:** *(running)*
+
+
+---
+
+## Reporting bug found and fixed: ESAFL "uploads/round"
+
+The metric tables for iterations 00–04 report about 40 uploads per round for ESAFL. **That number is wrong (biased).**
+- **Cause:** uploads were only sampled on evaluation rounds, which are multiples of 10. A multiple of 10 is also a multiple of 2, 5 and 10, so layers 1, 2, 5 and 10 all upload on exactly those rounds.
+- **True mean:** 24.7 uploads per round, measured by replaying the schedule (`replay_schedule.py`, below). That is exactly `N_EXPECTED=25`, so the deadline controller (Eq. 12) works as designed.
+- **Not affected:** FedAvg and FedCS. They have no periodic schedule, so their samples are unbiased.
+- **Fix:** ESAFL now logs `n_act` every round, and `replicate.py` uses it. Runs from iteration 05 on report correct numbers. Older tables are left as generated but should be read with this note.
+
+**Consequence for T1.** Per round, ESAFL aggregates about **25 models**, against FedAvg's 50 (and 35 for FedCS at τ = 4 s). A per-round comparison (Fig. 5) gives ESAFL half of FedAvg's updates. That alone can explain most of the 1-point gap.
+
+## New tool: `replay_schedule.py`
+
+Which CVs upload in each round depends only on timing, never on the models. `replay_schedule.py` replays ESAFL's schedule without training, in about a minute. It reproduces the training runs exactly (iteration 03: 3,722 s), so schedule effects can be checked before spending hours on training. With iteration 03's settings:
+
+| `N_EXPECTED` | Uploads per round | σ (median) | Layers (max index) | Mean round time |
+|---|---|---|---|---|
+| 25 (iterations 00–05) | 24.7 | 1.85 s | 6 | 1.86 s |
+| 30 | 29.8 | 2.32 s | 5 | 2.33 s |
+| **35** | 34.9 | 2.89 s | **4** | 2.90 s |
+| 40 | 40.0 | 3.68 s | 3 | 3.68 s |
+| 45 | 44.9 | 5.15 s | 3 | 5.15 s |
+
+## Iteration 06: number of layers matched to Fig. 3
+
+**Paper justification:**
+- `N_EXPECTED` is unspecified ("a system-defined parameter", §IV-A). Our 25 was an [ASSUMPTION].
+- The only quantitative hint is Fig. 3 and §IV-B: "the CV network is clustered into four layers". `N_EXPECTED=35` reproduces four layers, the same way iteration 02 calibrated the delays to Fig. 4.
+- Caveat: §IV-B introduces the four layers with "for instance", so this anchor is weaker than Fig. 4's.
+
+**Rules, fixed before the result:**
+- `N_EXPECTED=35`.
+- FedCS τ follows iteration 05's rule, so τ = ESAFL's new mean round time = **2.90 s**.
+
+**Expected tension, stated in advance:**
+- More uploads per round should help T1.
+- But a longer ESAFL round means a longer matched FedCS deadline. Per the coverage table above, FedCS at τ ≈ 3 s is almost unbiased, so T2 may fail again.
+- If the T1/T2 outcome flips with settings the paper never gives, that dependence is itself the finding.
+
+**Runs:** ESAFL ×3 and FedCS. FedAvg is reused.
 
 **Results:** *(running)*

@@ -201,7 +201,8 @@ def compute_metrics(runs, delay_stats):
              "time_to_90_s": _mean([_first_reach(h, "time") for h in hs]),
              "total_time_s": _mean([h["time"][-1] for h in hs]),
              "acc_at_esafl_end_time": _mean([_acc_at_time(h, T_end) for h in hs]),
-             "mean_uploads": _mean([np.mean(h["uploads"][1:]) for h in hs])}
+             # per-round count if logged (ESAFL); eval-round samples otherwise (unbiased for baselines)
+             "mean_uploads": _mean([np.mean(h["n_act"]) if "n_act" in h else np.mean(h["uploads"][1:]) for h in hs])}
         if "age_max" in hs[0]:                                     # ESAFL staleness diagnostics
             r["max_age"] = int(max(max(h["age_max"]) for h in hs))
             r["rounds_one_model_over_50pct"] = _mean([np.mean(np.array(h["top_weight"]) > .5) for h in hs])
