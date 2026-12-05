@@ -386,6 +386,8 @@ def status(ref_iter, stale_min=10, gap=0.02):
     rows_out = []
     for log in sorted(glob.glob(os.path.join(ROOT, "*", "logs", "*.log"))):
         it = log.split(os.sep)[-3]
+        if os.path.exists(os.path.join(ROOT, it, "STOPPED")):      # stopped on purpose (see that file)
+            continue
         name = os.path.basename(log)[:-4]                          # seed42_mnist_esafl_lam1.35
         seed, run = name.split("_", 1)
         if os.path.exists(os.path.join(ROOT, it, seed, run + ".json")):
