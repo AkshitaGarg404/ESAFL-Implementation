@@ -291,3 +291,8 @@ Which CVs upload in each round depends only on timing, never on the models. `rep
 **Runs:** ESAFL ×3 and FedCS. FedAvg is reused.
 
 **Results:** *(running)*
+
+**Partial check, 21:42:**
+- **Iteration 06** at round ~200: ESAFL is 0.6–0.7 points ahead of iteration 03 at the same round (0.9205 vs. 0.9138 for λ = 1.35). More models per round helps T1.
+- **But FedCS at τ = 2.9 s is strong:** 0.937 at round 400. D2 (τ = 3 s) is at 0.957 by round 1330, level with ESAFL. T2 will probably fail in 06, as anticipated.
+- **Seeds 43/44:** FedCS (τ = 1.86 s) plateaus at about 0.943 by round ~1400, while ESAFL is at about 0.951 by round ~1000. The T2 pass in iteration 05 holds across seeds. λ = 1.35 is again the lowest λ on both seeds (seed 44: 0.9476 vs. 0.9513 for λ = 0.75 at round ~1000), so T4's failure is not seed noise.
