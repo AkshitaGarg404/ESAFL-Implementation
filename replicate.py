@@ -353,6 +353,81 @@ def analyze(it):
     print(write_report(it, m, trends, os.path.join(d, "trends.md")))
 
 
+# =============================================================================
+#  Live check of running iterations (catch problems before a run finishes)
+# =============================================================================
+import re
+import time
+
+_LINE = re.compile(r"round\s+(\d+) \| sim-time\s+([\d.]+)s \| uploads\s+(\d+).*?train-loss (\S+) \| test-acc (\S+)")
+
+
+def _parse_log(path):
+    """[(round, sim_time, uploads, train_loss, test_acc), ...] from a run's console log."""
+    rows = []
+    with open(path) as f:
+        for line in f:
+            m = _LINE.search(line)
+            if m:
+                r, t, u, l, a = m.groups()
+                rows.append((int(r), float(t), int(u), float(l), float(a)))
+    return rows
+
+
+def status(ref_iter, stale_min=10, gap=0.02):
+    """Print every unfinished run's progress, compared with the same run in `ref_iter`
+    at the same round. Returns a list of problems:
+      CRASH  - the log has a traceback;
+      NAN    - the training loss is nan/inf;
+      STALL  - the log has not changed for `stale_min` minutes;
+      BEHIND - accuracy is more than `gap` below the reference at the same round
+               (only after round 100, when curves have separated from the start)."""
+    problems = []
+    rows_out = []
+    for log in sorted(glob.glob(os.path.join(ROOT, "*", "logs", "*.log"))):
+        it = log.split(os.sep)[-3]
+        name = os.path.basename(log)[:-4]                          # seed42_mnist_esafl_lam1.35
+        seed, run = name.split("_", 1)
+        if os.path.exists(os.path.join(ROOT, it, seed, run + ".json")):
+            continue                                               # finished
+        text = open(log).read()
+        rows = _parse_log(log)
+        age_min = (time.time() - os.path.getmtime(log)) / 60
+        flag = []
+        if "Traceback" in text:
+            flag.append("CRASH")
+        elif rows and not np.isfinite(rows[-1][3]):
+            flag.append("NAN")
+        elif age_min > stale_min:
+            flag.append(f"STALL({age_min:.0f}min)")
+        rnd, acc = (rows[-1][0], rows[-1][4]) if rows else (0, float("nan"))
+        ref_acc = None
+        ref_log = os.path.join(ROOT, ref_iter, "logs", f"{name}.log")
+        if os.path.exists(ref_log) and rows:
+            ref = {r[0]: r[4] for r in _parse_log(ref_log)}
+            ref_acc = ref.get(rnd)
+            if ref_acc is not None and rnd >= 100 and acc < ref_acc - gap:
+                flag.append("BEHIND")
+        rows_out.append((it, name, rnd, acc, ref_acc, " ".join(flag) or "ok"))
+        problems += [f"{it}/{name}: {f}" for f in flag]
+    print(f"{'iteration':24s} {'run':30s} {'round':>6s} {'acc':>7s} {'ref':>7s}  status")
+    for it, name, rnd, acc, ref_acc, fl in rows_out:
+        r = f"{ref_acc:.4f}" if ref_acc is not None else "   -  "
+        print(f"{it:24s} {name:30s} {rnd:6d} {acc:7.4f} {r:>7s}  {fl}")
+    if not rows_out:
+        print("(no runs in progress)")
+    return problems
+
+
+if __name__ == "__main__" and len(sys.argv) > 1 and sys.argv[1] == "status":
+    sp = argparse.ArgumentParser()
+    sp.add_argument("what")
+    sp.add_argument("--ref", default="03_age_cap", help="iteration to compare against")
+    a = sp.parse_args()
+    probs = status(a.ref)
+    print("\nPROBLEMS:\n  " + "\n  ".join(probs) if probs else "\nno problems")
+    sys.exit(1 if probs else 0)
+
 if __name__ == "__main__":
     p = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     p.add_argument("what", choices=["run", "analyze"])

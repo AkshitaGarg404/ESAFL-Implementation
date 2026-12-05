@@ -147,3 +147,19 @@ Algorithm 1, §IV-D and both equations agree with each other, so they outweigh t
 **Settings:** iteration 03 + `BROADCAST_TO_ALL=true`. Only the three ESAFL runs execute; the baselines are reused automatically.
 
 **Results:** *(running)*
+
+**Partial check (round ~1500):** iteration 04 tracks iteration 03 within 0.1 points (λ=0.75: 0.9551 vs 0.9563; λ=1.35: 0.9555 vs 0.9554). Training from fresher global models makes almost no difference, so stale bases are not what holds ESAFL back.
+
+---
+
+## Diagnostics (not iterations: nothing here is adopted into the defaults)
+
+Iterations 02–04 all plateau around 0.961. These runs measure what drives the remaining gap. All use iteration 03's settings.
+
+| ID | Question | Runs | Folder |
+|---|---|---|---|
+| D1 | Does the MCP regulariser (Eqs. 17–18, used only by ESAFL) cost accuracy? | ESAFL ×3 λ with `XI=0` | `results/iterations/D1_xi0/` |
+| D2 | How sensitive is T2 (FedCS worst) to the FedCS deadline τ, which the paper never gives? | FedCS with τ = 2, 3 s (τ = 4 s exists) | `results/iterations/D2_fedcs_tau/` |
+| D3 | Which differences are real and which are seed noise? | All 5 runs on seeds 43 and 44 (+42 from iteration 03) | `results/iterations/D3_seeds/` |
+
+Running runs are checked every 3 minutes with `python replicate.py status --ref 03_age_cap`. It flags a crash, a NaN loss, a stalled log, or accuracy more than 2 points below the reference iteration at the same round.
