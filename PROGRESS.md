@@ -163,3 +163,31 @@ Iterations 02–04 all plateau around 0.961. These runs measure what drives the 
 | D3 | Which differences are real and which are seed noise? | All 5 runs on seeds 43 and 44 (+42 from iteration 03) | `results/iterations/D3_seeds/` |
 
 Running runs are checked every 3 minutes with `python replicate.py status --ref 03_age_cap`. It flags a crash, a NaN loss, a stalled log, or accuracy more than 2 points below the reference iteration at the same round.
+
+### Diagnostic findings so far (partial)
+
+- **D1 (ξ = 0):** at round 250 the accuracy matches the regularised run within 0.0004 for every λ. At our settings the MCP term is negligible: ξ·∇r ≤ 0.01 × 0.01 = 10⁻⁴ per weight. The paper gives no μ/γ, so we can't say whether its regulariser was stronger. Either way, it doesn't explain ESAFL's gap.
+- **Why T2 fails at τ = 4 s.** Averaged over 400 s of mobility, the classes covered by FedCS's selected CVs compare with the full data as follows:
+
+  | FedCS τ | CVs selected per round | CVs never selected | Rarest class share (full data 7.3%) | TV distance to full label distribution |
+  |---|---|---|---|---|
+  | 2 s | 10 | 40 | **1.4%** | 0.165 |
+  | 3 s | 25 | 25 | 6.5% | 0.047 |
+  | 4 s (our default so far) | 35 | 15 | 6.6% | 0.057 |
+
+  At τ = 4 s, FedCS's selection is almost unbiased. The mechanism the paper blames for FedCS's poor result ("a global model trained predominantly on data from these CVs") only appears at short deadlines.
+- **D2 (partial):** at round 500, FedCS with τ = 2 s reaches 0.928, against 0.946 at τ = 4 s. ESAFL (λ = 1.35) is at 0.930, so the T2 ordering flips at short deadlines.
+
+## Iteration 05: FedCS deadline matched to ESAFL's round time
+
+**Paper justification:**
+- The paper never gives τ ("a predefined deadline τ", §VI-A-3).
+- Our τ = 4 s was an [ASSUMPTION], set equal to σ_init.
+- Figs. 5 and 9 compare methods **per round**. That comparison is only fair if both methods get the same time per round.
+- ESAFL's adaptive deadline averages **1.86 s per round**, the same for every λ, since σ depends only on participation.
+
+**Rule, fixed before seeing the result:** FedCS τ = ESAFL's mean round time = 1.86 s. D2's τ = 2, 3, 4 s runs are reported next to it as a sensitivity check, so a reader can see how much T2 depends on τ.
+
+**Change:** `FEDCS_DEADLINE=1.86`. Only FedCS re-runs. ESAFL never reads τ, so iteration 03's ESAFL results are copied, and FedAvg is reused automatically.
+
+**Results:** *(running)*
