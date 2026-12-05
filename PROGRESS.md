@@ -1,5 +1,25 @@
 # Replication Progress Tracker (MNIST)
 
+> **Status (5 Dec 2026, 21:10):** best so far is **iteration 05, with 3/5 trends**.
+>
+> | Trend | Status |
+> |---|---|
+> | T2: FedCS worst; ESAFL +2.9% vs. paper's +3.54% | ✅ |
+> | T3: ESAFL fastest over time | ✅ |
+> | T5: delays as in Fig. 4 | ✅ |
+> | T1: ESAFL ≈ FedAvg per round | ❌ 1.1 points short |
+> | T4: λ = 1.35 best | ❌ λ makes no difference |
+>
+> **Running:**
+> - **Iteration 06:** 4 layers as in Fig. 3, so ESAFL aggregates ~35 instead of ~25 models per round. Aimed at T1.
+> - **D3 + `F_final_3seeds`:** 3-seed confirmation.
+> - **D2:** τ = 3 s sensitivity point.
+>
+> **Main findings:**
+> 1. ESAFL's per-round gap to FedAvg comes from aggregating about half as many models per round.
+> 2. T2 depends entirely on the FedCS deadline τ, which the paper never gives. τ = 4 s gives an almost unbiased FedCS; τ ≈ ESAFL's round time gives the paper's result.
+> 3. λ has no effect once age weights are bounded, because a CV's latency is unrelated to its data under the paper's partition.
+
 Goal: reproduce the **trends** (not the exact values) of the paper's MNIST results, Figs. 4, 5, 7 and 9. Figs. 6 and 8 are CIFAR-10. They get re-checked once the MNIST trends hold.
 
 Every iteration is one git commit. Its outputs are in `results/iterations/<iter>/`:
