@@ -62,23 +62,75 @@ STYLE = {"fedavg": ("FedAvg", "tab:blue", "^"), "fedcs": ("FedCS", "tab:green", 
 
 
 # =============================================================================
+#  Baseline reuse
+# =============================================================================
+# FedAvg and FedCS are deterministic (fixed seeds) and never read ESAFL's settings.
+# If an earlier iteration already ran a baseline with the same relevant config and
+# the same code, we copy its result instead of re-running it (verified: iterations
+# 02 and 03 produced digit-identical FedAvg/FedCS logs).
+ESAFL_ONLY_KEYS = {"SIGMA_INIT", "SIGMA_BETA", "N_EXPECTED", "SIGMA_MIN", "SIGMA_MAX",
+                   "RELAYER_EVERY_ROUND", "LAMBDA", "LAMBDA_SWEEP", "INITIAL_SYNC_ROUND",
+                   "XI", "REG_TYPE", "MCP_MU", "MCP_GAMMA", "REG_GRAD_AT", "AGE_CAP"}
+IGNORED_KEYS = {"RESULTS_DIR"}                    # where results go doesn't change them
+SHARED_CODE = ["esafl/config.py", "esafl/data.py", "esafl/models.py", "esafl/vehicles.py",
+               "esafl/client.py", "esafl/aggregation.py"]
+
+
+def baseline_fingerprint(algo, sets):
+    """Hash of everything a baseline run depends on: its config values and its code.
+    Returns None for ESAFL (never reused: it is what each iteration changes)."""
+    if algo == "esafl":
+        return None
+    import hashlib
+    import inspect
+    import esafl.algorithms as A
+    from run import build_config
+    skip = ESAFL_ONLY_KEYS | IGNORED_KEYS | ({"FEDCS_DEADLINE"} if algo == "fedavg" else set())
+    cfg = {k: v for k, v in build_config(algo, "mnist", overrides=sets).as_dict().items() if k not in skip}
+    code = "".join(open(p).read() for p in SHARED_CODE)
+    code += inspect.getsource(A._Setup) + inspect.getsource(getattr(A, f"run_{algo}"))
+    code += "".join(inspect.getsource(f) for f in (A.update_deadline, A.assign_layers)) if algo == "fedcs" else ""
+    return hashlib.sha256((json.dumps(cfg, sort_keys=True, default=str) + code).encode()).hexdigest()[:16]
+
+
+def find_reusable(name, fp):
+    """Path of an earlier result for `name` with fingerprint `fp`, or None."""
+    for p in glob.glob(os.path.join(ROOT, "*", "seed*", name + ".fp")):
+        if open(p).read().strip() == fp and os.path.exists(p[:-3] + ".json"):
+            return p[:-3] + ".json"
+    return None
+
+
+# =============================================================================
 #  Step 1: run
 # =============================================================================
 def run_iteration(it, seeds, overrides):
-    """Launch every run of the iteration (all seeds) in parallel and wait for them."""
+    """Launch every run of the iteration (all seeds) in parallel and wait for them.
+    Baselines whose fingerprint matches an earlier iteration are copied, not re-run."""
+    import shutil
     d = os.path.join(ROOT, it)
     os.makedirs(os.path.join(d, "logs"), exist_ok=True)
     with open(os.path.join(d, "overrides.txt"), "w") as f:
         f.write("\n".join(overrides) + "\n")
 
-    procs = []
+    procs, fps = [], []
     for seed in seeds:
         out = os.path.join(d, f"seed{seed}")
+        os.makedirs(out, exist_ok=True)
         for name, algo, extra in RUNS:
             if os.path.exists(os.path.join(out, name + ".json")):
                 print(f"skip (exists): {out}/{name}.json")
                 continue
             sets = overrides + extra + [f"SEED={seed}", f"RESULTS_DIR={out}"]
+            fp = baseline_fingerprint(algo, sets)
+            src = find_reusable(name, fp) if fp else None
+            if src:
+                shutil.copy(src, os.path.join(out, name + ".json"))
+                open(os.path.join(out, name + ".fp"), "w").write(fp)
+                print(f"reused (same config + code): {src}")
+                continue
+            if fp:
+                fps.append((os.path.join(out, name + ".fp"), fp))
             cmd = [sys.executable, "run.py", "--algo", algo, "--dataset", "mnist"]
             for s in sets:
                 cmd += ["--set", s]
@@ -91,6 +143,9 @@ def run_iteration(it, seeds, overrides):
     codes = [p.wait() for p in procs]
     if any(codes):
         print(f"[{it}] WARNING: {sum(c != 0 for c in codes)} run(s) failed, see {d}/logs")
+    for path, fp in fps:                      # mark finished baselines as reusable
+        if os.path.exists(path[:-3] + ".json"):
+            open(path, "w").write(fp)
 
 
 # =============================================================================

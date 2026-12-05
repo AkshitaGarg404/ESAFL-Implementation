@@ -14,6 +14,8 @@ Every iteration is one git commit. Its outputs are in `results/iterations/<iter>
 | `metrics.json`, `trends.md` | All numbers, and PASS/FAIL per trend |
 | `seed<S>/*.json`, `logs/` | Raw histories, each with its full config |
 
+**Baseline reuse.** FedAvg and FedCS are deterministic, and the ESAFL-only settings (λ, σ, `AGE_CAP`, the regulariser) never reach them. `replicate.py` therefore fingerprints each baseline run, using its relevant config values plus the source of the code it executes. If an earlier iteration has the same fingerprint, the result is copied instead of re-run. Verified: the FedAvg and FedCS logs of iterations 02 and 03 were digit-identical. Baselines are only re-run when a shared setting or shared code changes (delays, data, model, training).
+
 To reproduce an iteration: `git checkout <commit>`, then `python replicate.py run --iter <name> $(cat results/iterations/<name>/overrides.txt | sed 's/^/--set /')`
 
 ---
