@@ -218,6 +218,7 @@ Running runs are checked every 3 minutes with `python replicate.py status --ref 
   | Gap (points) | 0.0 | 0.0 | +0.2 | +0.6 | **+1.0** |
 
   This is the paper's mechanism (§VI-B-1): FedCS trains on a class-biased subset and stalls, while ESAFL keeps every CV in the training.
+- **D3, FedCS at τ = 4 s, stopped early (6 Dec, 00:05)** to cut machine load (load average ~54, thermal concerns). It isn't part of the final configuration, which uses τ = 1.86 s. Last values: seed 43 0.971 at round 1640, seed 44 0.968 at round 1600. As with seed 42 (0.965), FedCS at τ = 4 s is at or above ESAFL on every seed, so the τ = 4 s T2 failure is not seed noise.
 - **D2 final: T2 sensitivity to the unspecified FedCS deadline τ** (seed 42, 2000 rounds). ESAFL λ = 1.35 = 0.960 (N_exp = 25) for comparison:
 
   | FedCS τ | Uploads/round | Final acc. | vs. ESAFL λ=1.35 | T2 (FedCS worst) |
