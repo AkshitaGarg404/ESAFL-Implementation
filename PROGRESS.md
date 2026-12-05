@@ -218,6 +218,16 @@ Running runs are checked every 3 minutes with `python replicate.py status --ref 
   | Gap (points) | 0.0 | 0.0 | +0.2 | +0.6 | **+1.0** |
 
   This is the paper's mechanism (§VI-B-1): FedCS trains on a class-biased subset and stalls, while ESAFL keeps every CV in the training.
+- **D2 final: T2 sensitivity to the unspecified FedCS deadline τ** (seed 42, 2000 rounds). ESAFL λ = 1.35 = 0.960 (N_exp = 25) for comparison:
+
+  | FedCS τ | Uploads/round | Final acc. | vs. ESAFL λ=1.35 | T2 (FedCS worst) |
+  |---|---|---|---|---|
+  | 1.86 s (= ESAFL round time, iter. 05) | 9 | 0.933 | −2.7 pt | ✅ |
+  | 2 s | 10 | 0.935 | −2.5 pt | ✅ |
+  | 3 s | 25 | 0.960 | 0.0 pt | ❌ (tie) |
+  | 4 s (iters. 00–04) | 35 | 0.965 | +0.5 pt | ❌ |
+
+  **Conclusion:** T2 holds only when FedCS's deadline is short enough that it selects ≲ 10 of 50 CVs. Above that, FedCS's subset covers the label distribution (see the coverage table) and FedCS matches or beats ESAFL. The paper never gives τ, so its T2 result can't be checked against a stated setting.
 
 ## Iteration 05: FedCS deadline matched to ESAFL's round time
 
