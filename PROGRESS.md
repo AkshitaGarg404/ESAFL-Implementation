@@ -177,6 +177,15 @@ Running runs are checked every 3 minutes with `python replicate.py status --ref 
 
   At τ = 4 s, FedCS's selection is almost unbiased. The mechanism the paper blames for FedCS's poor result ("a global model trained predominantly on data from these CVs") only appears at short deadlines.
 - **D2 (partial):** at round 500, FedCS with τ = 2 s reaches 0.928, against 0.946 at τ = 4 s. ESAFL (λ = 1.35) is at 0.930, so the T2 ordering flips at short deadlines.
+- **D2 (partial, round 900):** FedCS with τ = 2 s tracks ESAFL λ = 1.35 within 0.001 until round ~400. It then **plateaus near 0.93**, while ESAFL keeps improving:
+
+  | Round | 100 | 300 | 500 | 700 | 900 |
+  |---|---|---|---|---|---|
+  | ESAFL λ=1.35 | 0.903 | 0.920 | 0.930 | 0.935 | 0.942 |
+  | FedCS τ=2 s | 0.903 | 0.920 | 0.928 | 0.930 | 0.932 |
+  | Gap (points) | 0.0 | 0.0 | +0.2 | +0.6 | **+1.0** |
+
+  This is the paper's mechanism (§VI-B-1): FedCS trains on a class-biased subset and stalls, while ESAFL keeps every CV in the training.
 
 ## Iteration 05: FedCS deadline matched to ESAFL's round time
 
