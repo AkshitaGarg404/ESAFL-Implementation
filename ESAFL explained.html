@@ -1,0 +1,934 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>ESAFL explained</title>
+<link href="https://fonts.googleapis.com/css2?family=Literata:opsz,wght@7..72,400;7..72,600&family=IBM+Plex+Sans:wght@400;500;600&display=swap" rel="stylesheet">
+<style>
+/* VOICE: a calm lecture — one idea per frame, the picture does the talking, captions stay short.
+   IDEA: a narrated figure from the paper that builds itself, then hands you the controls.
+   PICTURE: the 500 m area with the RSU and 50 vehicles, coloured by layer, with model packets in flight.
+   COLOUR and TYPE: white plate, ink, prussian infrastructure; four layer hues; Literata titles, Plex Sans.
+   LAYOUT: two views — a 16:9 player with captions and chapter scrubber; a simulator with map, controls, inspector, two charts. */
+:root{color-scheme:light dark;
+ --bg:light-dark(#ffffff,#0f1217);--panel:light-dark(#f5f6f8,#161a21);--stage:light-dark(#fbfbfc,#12161c);
+ --ink:light-dark(#10131a,#e8eaee);--ink2:light-dark(#555c69,#a3a9b4);--line:light-dark(#dfe2e7,#2a303a);--road:light-dark(#eceef1,#20252d);
+ --prussian:light-dark(#0b4f8a,#5aa2e6);--up:light-dark(#0a8f2e,#2fbf55);--warn:light-dark(#c1121f,#ef5a63);
+ --l1:light-dark(#257de0,#3a8eec);--l2:light-dark(#f47230,#f08040);--l3:light-dark(#8a5cd6,#a07ce6);--l4:light-dark(#d6458f,#e263a2);--l5:light-dark(#8a929e,#6c7480)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 "IBM Plex Sans",system-ui,sans-serif;overflow-x:clip}
+h1,h2{font-family:Literata,Georgia,serif;font-weight:600;line-height:1.1;margin:0;text-wrap:balance}
+h1{font-size:clamp(24px,3vw,34px)}h2{font-size:18px;font-family:"IBM Plex Sans",sans-serif}
+.wrap{max-width:1240px;margin:0 auto;padding:0 max(3vw,14px)}
+header{padding:22px 0 12px}
+header p{margin:6px 0 0;color:var(--ink2);font-size:15px}
+nav{display:flex;gap:6px;margin-top:16px;border-bottom:1px solid var(--line)}
+nav a{padding:10px 16px;min-height:44px;color:var(--ink2);text-decoration:none;font-weight:600;border-bottom:3px solid transparent;margin-bottom:-1px}
+nav a[aria-current=page]{color:var(--ink);border-color:var(--ink)}
+section[hidden]{display:none}
+/* player */
+.stage{position:relative;width:100%;aspect-ratio:16/9;background:var(--stage);border:1px solid var(--line);border-radius:12px;overflow:hidden;margin-top:18px}
+.inner{position:absolute;left:0;top:0;width:1280px;height:720px;transform-origin:0 0}
+.inner canvas{position:absolute;inset:0;width:1280px;height:720px}
+.chap{position:absolute;left:40px;top:22px;font:600 30px/1.1 Literata,serif;color:var(--ink)}
+.chap small{display:block;font:500 17px "IBM Plex Sans",sans-serif;color:var(--ink2);margin-bottom:4px}
+.eq{position:absolute;left:660px;top:500px;width:580px;min-height:120px;padding:18px 22px;background:var(--bg);border:1px solid var(--line);border-radius:12px;font:24px/1.5 Literata,serif;color:var(--ink);opacity:0;transition:opacity .35s}
+.eq.on{opacity:1}
+.eq .lg p{margin:0 0 6px;font:500 20px/1.35 "IBM Plex Sans",sans-serif}.eq .lg b{font-weight:600}
+.eq .n{float:right;font:500 18px "IBM Plex Sans",sans-serif;color:var(--ink2)}
+.eq .row{margin:2px 0}
+.eq i{font-style:italic}
+.fr{display:inline-flex;flex-direction:column;vertical-align:middle;text-align:center;margin:0 3px;font-size:.92em;line-height:1.15}
+.fr>span:last-child{border-top:1.5px solid currentColor;padding-top:1px}
+.cta{position:absolute;left:660px;top:560px;font:600 22px "IBM Plex Sans";padding:16px 26px;border-radius:12px;background:var(--prussian);color:#fff;border:0;cursor:pointer;display:none}
+.caption{min-height:3.4em;margin:12px 0 0;font-size:clamp(17px,2.1vw,21px);line-height:1.45;text-align:center;text-wrap:balance;transition:opacity .25s}
+.bar{display:flex;align-items:center;gap:12px;margin-top:10px;flex-wrap:wrap}
+.bar .time{font-variant-numeric:tabular-nums;color:var(--ink2);font-size:14px;white-space:nowrap}
+.scrub{flex:1 1 300px;display:flex;gap:3px;height:28px;align-items:center;cursor:pointer;touch-action:none}
+.seg{position:relative;height:8px;background:var(--line);border-radius:4px;overflow:hidden}
+.seg i{position:absolute;inset:0 auto 0 0;background:var(--ink);width:0}
+.seg:hover{height:12px}
+.chapname{font-size:14px;color:var(--ink2);width:100%;}
+.btn{font:inherit;font-size:15px;min-height:44px;padding:8px 16px;border-radius:10px;border:1px solid var(--line);background:var(--bg);color:var(--ink);cursor:pointer}
+.btn.pri{background:var(--ink);color:var(--bg);border-color:var(--ink);min-width:86px}
+select{font:inherit;font-size:16px;min-height:44px;padding:6px 8px;border-radius:10px;border:1px solid var(--line);background:var(--bg);color:var(--ink)}
+:focus-visible{outline:3px solid var(--prussian);outline-offset:2px}
+/* simulator */
+.grid{display:grid;grid-template-columns:minmax(0,1.5fr) minmax(0,1fr);gap:16px;margin-top:18px;align-items:start}
+.row2{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:16px;margin-top:16px;align-items:start}
+@media(max-width:900px){.grid,.row2{grid-template-columns:minmax(0,1fr)}}
+.card{background:var(--panel);border:1px solid var(--line);border-radius:12px;padding:14px}
+.fig{position:relative}.fig>canvas,.fig>svg{position:absolute;inset:0;width:100%;height:100%}
+#mapfig{aspect-ratio:1/1;max-height:620px}
+#schedfig{height:250px}.chart{height:200px}
+.ctrl{display:flex;flex-wrap:wrap;gap:8px;align-items:center}
+.ctrl label{font-size:13px;color:var(--ink2);display:flex;flex-direction:column;gap:3px}
+.read{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:8px;margin-top:14px}
+.read div{background:var(--bg);border:1px solid var(--line);border-radius:10px;padding:8px 10px}
+.read b{display:block;font:600 22px/1.1 Literata,serif;font-variant-numeric:tabular-nums;white-space:nowrap}
+.read span{font-size:12.5px;color:var(--ink2)}
+.legend{display:flex;flex-wrap:wrap;gap:4px 14px;font-size:13px;color:var(--ink2);margin-top:8px}
+.legend i{display:inline-block;width:11px;height:11px;border-radius:50%;margin-right:5px;vertical-align:-1px}
+.insp{font-size:14.5px}.insp .muted{color:var(--ink2)}
+.insp table{width:100%;border-collapse:collapse;margin-top:8px}
+.insp td{padding:5px 0;border-bottom:1px solid var(--line)}.insp td:last-child{text-align:right;font-variant-numeric:tabular-nums;white-space:nowrap}
+.bars{display:flex;gap:3px;align-items:flex-end;height:46px;margin-top:8px}.bars div{flex:1;background:var(--l5);border-radius:2px 2px 0 0;min-height:2px}
+.tip{position:absolute;pointer-events:none;background:var(--ink);color:var(--bg);font-size:12.5px;padding:5px 8px;border-radius:6px;white-space:nowrap;display:none;z-index:3}
+.foot{font-size:13px;color:var(--ink2);margin:18px 0 30px}
+
+.labgrid{display:grid;grid-template-columns:minmax(0,280px) minmax(0,1fr);gap:18px;margin-top:18px;align-items:start}
+@media(max-width:900px){.labgrid{grid-template-columns:minmax(0,1fr)}}
+.qlist{display:flex;flex-direction:column;gap:6px}
+@media(max-width:900px){.qlist{flex-direction:row;overflow-x:auto;padding-bottom:4px}.qlist button{flex:0 0 220px}}
+.qlist button{font:inherit;text-align:left;padding:10px 12px;border-radius:10px;border:1px solid var(--line);background:var(--bg);color:var(--ink);cursor:pointer;min-height:44px}
+.qlist button b{display:block;font-size:15px}.qlist button span{font-size:13px;color:var(--ink2)}
+.qlist button[aria-selected=true]{border-color:var(--ink);background:var(--panel);box-shadow:inset 3px 0 0 var(--ink)}
+.qhead{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px;margin:10px 0 12px}
+@media(max-width:700px){.qhead{grid-template-columns:minmax(0,1fr)}}
+.qhead div{background:var(--panel);border:1px solid var(--line);border-radius:10px;padding:10px 12px;font-size:14.5px}
+.qhead small{display:block;font-size:12.5px;color:var(--ink2);font-weight:600;margin-bottom:2px}
+.pair{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:12px}
+@media(max-width:700px){.pair{grid-template-columns:minmax(0,1fr)}}
+.pair .card h2{font-size:15px}.pair .fig{margin-top:6px}
+.mtab{width:100%;border-collapse:collapse;font-size:14px;margin-top:12px}
+.mtab td,.mtab th{padding:7px 6px;border-bottom:1px solid var(--line);text-align:right;white-space:nowrap}
+.mtab td:first-child,.mtab th:first-child{text-align:left;white-space:normal}
+.mtab th{font-weight:500;color:var(--ink2);font-size:13px}
+.mbar{display:inline-block;height:6px;border-radius:3px;background:var(--l5);vertical-align:middle;margin-left:6px}
+.issues{margin:6px 0 0;padding-left:20px}.issues li{margin:6px 0}
+@media(prefers-reduced-motion:reduce){.eq,.caption{transition:none}}
+</style>
+</head>
+<body>
+<div class="wrap">
+<header>
+  <h1>ESAFL: mobility-aware semi-asynchronous FL for vehicular networks</h1>
+  <p>Jin, Yang, Ye, Zhang, Shen and Su, IEEE Transactions on Vehicular Technology 75(2), 2026</p>
+  <nav><a href="#walkthrough" id="nav-walk">1 · Walkthrough</a><a href="#simulator" id="nav-sim">2 · Simulator</a><a href="#questions" id="nav-q">3 · Open questions</a></nav>
+</header>
+
+<section id="walk">
+  <div class="stage" id="stage"><div class="inner" id="inner">
+    <canvas id="vc" width="1280" height="720"></canvas>
+    <div class="chap" id="chap"></div>
+    <div class="eq" id="eq"></div>
+    <button class="cta" id="cta">Open the simulator →</button>
+  </div></div>
+  <p class="caption" id="cap"></p>
+  <div class="bar">
+    <button class="btn pri" id="vplay">Play</button>
+    <div class="scrub" id="scrub" role="slider" aria-label="Playback position" tabindex="0"></div>
+    <span class="time" id="vtime">0:00 / 0:00</span>
+    <select id="vmode" aria-label="Version"><option value="full">Full (equations)</option><option value="quick">Quick (logic only)</option></select>
+    <select id="vrate" aria-label="Playback speed"><option value="0.75">0.75×</option><option value="1" selected>1×</option><option value="1.5">1.5×</option></select>
+    <span class="chapname" id="chapname"></span>
+  </div>
+</section>
+
+<section id="sim" hidden>
+  <div class="grid">
+    <div class="card">
+      <div style="display:flex;justify-content:space-between;gap:8px;flex-wrap:wrap;align-items:baseline"><h2>Vehicular network</h2><span class="legend" style="margin:0" id="maplegend"></span></div>
+      <div id="mapround" style="font-weight:600;margin-top:6px"></div>
+      <div class="fig" id="mapfig" style="margin-top:6px"><canvas id="mc"></canvas><div class="tip" id="mtip"></div></div>
+      <div class="legend">Bright: CVs whose layer uploads this round (faded: not this round). Dark ring fills while training · green packet: upload · green ring: model delivered · pulse at RSU: aggregation. Click any vehicle to inspect it.</div>
+    </div>
+    <div>
+      <div class="card">
+        <div class="ctrl">
+          <button class="btn pri" id="splay">Pause</button>
+          <button class="btn" id="sstep">Next round</button>
+          <button class="btn" id="sreset">Reset</button>
+        </div>
+        <div class="ctrl" style="margin-top:10px">
+          <label>Speed<select id="sspeed"><option value="0.25">0.25×</option><option value="0.5">0.5×</option><option value="1" selected>1×</option><option value="3">3×</option><option value="10">10×</option><option value="50">50×</option></select></label>
+          <label>λ (eq. 21)<select id="slambda"><option>0.75</option><option>1</option><option selected>1.35</option></select></label>
+          <label>β (eq. 12)<select id="sbeta"><option>0.25</option><option selected>0.5</option><option>1</option></select></label>
+          <label>Seed<select id="sseed"><option>1</option><option>2</option><option>3</option></select></label>
+        </div>
+        <div class="read">
+          <div><b id="rT">0</b><span>round t</span></div>
+          <div><b id="rS">–</b><span>deadline σᵗ</span></div>
+          <div><b id="rN">–</b><span>uploading now</span></div>
+          <div><b id="rC">0 s</b><span>sim time</span></div>
+        </div>
+      </div>
+      <div class="card insp" style="margin-top:16px" id="insp"><h2>Vehicle inspector</h2><p class="muted">Click a vehicle on the map.</p></div>
+    </div>
+  </div>
+  <div class="row2">
+    <div class="card"><h2>Layers and upload schedule</h2>
+      <div class="fig" id="schedfig" style="margin-top:8px"><canvas id="sc"></canvas></div>
+      <div class="legend">Left: every CV's delay t_k, with layer boundaries at j·σᵗ. Right: recent rounds; a lit cell means that layer uploaded (t mod j = 0); numbers are CVs in the layer.</div>
+    </div>
+    <div class="card"><h2>Global model and deadline</h2>
+      <div class="fig chart" id="c1f" style="margin-top:8px"><svg id="c1"></svg><div class="tip" id="c1t"></div></div>
+      <div class="fig chart" id="c2f" style="margin-top:10px"><svg id="c2"></svg><div class="tip" id="c2t"></div></div>
+      <div class="legend"><span><i style="background:var(--ink)"></i>test accuracy over time</span><span><i style="background:var(--l1)"></i>σᵗ per round</span><span><i style="background:var(--l5)"></i>CVs uploading per round (N_act)</span></div>
+    </div>
+  </div>
+  <p class="foot">Delays, layers, schedule, ages and aggregation weights follow the paper's equations and Table I. Learning currently runs on a stand-in 10-class task; the trainer interface in the source is where MNIST training plugs in.</p>
+</section>
+
+<section id="lab" hidden>
+  <div class="labgrid">
+    <div class="qlist" id="qlist" role="tablist" aria-label="Questions"></div>
+    <div class="qbody" id="qbody"></div>
+  </div>
+  <p class="foot">Each question runs two copies of the same scenario side by side, with the same seed and the same traffic: on the left as the paper assumes, on the right with one thing changed. System numbers (lost work, age, idle time) are meaningful now; accuracy uses the stand-in task until the MNIST trainer is plugged in.</p>
+</section>
+</div>
+
+<script>
+/* ESAFL engine — Jin et al., "Mobility-Aware Semi-Asynchronous Federated Learning for Vehicular Networks",
+   IEEE TVT 75(2), 2026. Equation numbers refer to the paper. No DOM; exposes globalThis.ESAFLSIM.
+
+   ---------------------------------------------------------------------------------------------
+   TRAINER INTERFACE (to plug in real MNIST training later)
+   The engine never touches model internals. Pass any object with these methods as `trainer`:
+     init()                         -> w0            initial global model (any representation)
+     localUpdate(w, cv, cfg)        -> w_k           local model after training from w on CV cv's data
+                                                     cfg = {epochs, batch, lr, xi, seed, frac}; eq. (18) with xi*r(w); frac<1 = train on that share of the data
+     evaluate(w)                    -> {acc, loss}   test-set metrics of a global model
+     average(models, weights)       -> w             weighted average, weights sum to 1 (eq. 21)
+   Each cv carries its non-IID partition as cv.labelCounts[0..9] (2–3 majority classes, 800–1200
+   samples, §VI-A1) and cv.id / cv.seed, so a real trainer can draw that many MNIST images per class.
+   The default SyntheticTrainer below is a stand-in (10-class Gaussian task, softmax regression).
+   --------------------------------------------------------------------------------------------- */
+(function(){
+'use strict';
+function mulberry32(a){return function(){a|=0;a=a+0x6D2B79F5|0;let t=Math.imul(a^a>>>15,1|a);t=t+Math.imul(t^t>>>7,61|t)^t;return((t^t>>>14)>>>0)/4294967296;};}
+function hash(a,b){let h=(a*2654435761)^(b*1597334677);h=Math.imul(h^h>>>16,2246822507);h=Math.imul(h^h>>>13,3266489909);return(h^h>>>16)>>>0;}
+class Rng{constructor(s){this.f=mulberry32(s>>>0);this.sp=null;}
+  u(){return this.f();}uni(a,b){return a+(b-a)*this.f();}int(n){return Math.floor(this.f()*n);}
+  n(){if(this.sp!==null){const v=this.sp;this.sp=null;return v;}let u,v,s;do{u=2*this.f()-1;v=2*this.f()-1;s=u*u+v*v;}while(s>=1||s===0);const m=Math.sqrt(-2*Math.log(s)/s);this.sp=v*m;return u*m;}
+  shuffle(a){for(let i=a.length-1;i>0;i--){const j=this.int(i+1);[a[i],a[j]]=[a[j],a[i]];}return a;}}
+const dBm2W=x=>Math.pow(10,x/10)/1000;
+
+// ---------------- stand-in trainer ----------------
+const NC=10,DIM=16,INF=10,P=NC*(DIM+1);
+function SyntheticTrainer(seed){
+  const r=new Rng(hash(seed,991));this.mu=[];for(let c=0;c<NC;c++){const m=new Float64Array(DIM);for(let d=0;d<DIM;d++)m[d]=r.n();this.mu.push(m);}
+  this.scale=0.08;this.cache=new Map();
+  const tl=[];for(let i=0;i<1000;i++)tl.push(i%NC);this.test=this.sample(tl,new Rng(hash(seed,7)));
+}
+SyntheticTrainer.prototype.sample=function(labels,rng){const n=labels.length,X=new Float64Array(n*DIM);
+  for(let i=0;i<n;i++){const m=this.mu[labels[i]];for(let d=0;d<DIM;d++)X[i*DIM+d]=d<INF?this.scale*(m[d]+rng.n()):rng.n();}return{X,Y:Int32Array.from(labels),n};};
+SyntheticTrainer.prototype.data=function(cv){if(this.cache.has(cv.id))return this.cache.get(cv.id);const L=[];cv.labelCounts.forEach((c,k)=>{for(let i=0;i<c;i++)L.push(k);});
+  const d=this.sample(L,new Rng(hash(cv.seed,4)));this.cache.set(cv.id,d);return d;};
+SyntheticTrainer.prototype.init=function(){return new Float64Array(P);};
+function logits(w,X,i,z){for(let c=0;c<NC;c++){const o=c*(DIM+1);let s=w[o+DIM];for(let d=0;d<DIM;d++)s+=w[o+d]*X[i*DIM+d];z[c]=s;}}
+function smax(z){let m=-1e300;for(let c=0;c<NC;c++)m=Math.max(m,z[c]);let s=0;for(let c=0;c<NC;c++){z[c]=Math.exp(z[c]-m);s+=z[c];}for(let c=0;c<NC;c++)z[c]/=s;}
+SyntheticTrainer.prototype.localUpdate=function(w0,cv,cfg){
+  const D=this.data(cv),w=Float64Array.from(w0),g=new Float64Array(P),z=new Float64Array(NC),rng=new Rng(cfg.seed),idx=[...Array(D.n).keys()];
+  const maxB=Math.max(1,Math.ceil((cfg.frac||1)*D.n/cfg.batch));
+  for(let e=0;e<cfg.epochs;e++){rng.shuffle(idx);let nb=0;
+    for(let b=0;b<D.n&&nb<maxB;b+=cfg.batch,nb++){g.fill(0);const be=Math.min(D.n,b+cfg.batch);
+      for(let q=b;q<be;q++){const i=idx[q];logits(w,D.X,i,z);smax(z);z[D.Y[i]]-=1;for(let c=0;c<NC;c++){const o=c*(DIM+1);for(let d=0;d<DIM;d++)g[o+d]+=z[c]*D.X[i*DIM+d];g[o+DIM]+=z[c];}}
+      // eq. (18): w <- w - eta (grad f + xi grad r), r(w)=||w||^2/2
+      for(let k=0;k<P;k++)w[k]-=cfg.lr*(g[k]/(be-b)+cfg.xi*w[k]);}}
+  return w;};
+SyntheticTrainer.prototype.evaluate=function(w){const T=this.test,z=new Float64Array(NC);let ok=0,loss=0;
+  for(let i=0;i<T.n;i++){logits(w,T.X,i,z);smax(z);let a=0;for(let c=1;c<NC;c++)if(z[c]>z[a])a=c;if(a===T.Y[i])ok++;loss-=Math.log(Math.max(z[T.Y[i]],1e-12));}return{acc:ok/T.n,loss:loss/T.n};};
+SyntheticTrainer.prototype.average=function(models,weights){const w=new Float64Array(P);models.forEach((m,i)=>{for(let k=0;k<P;k++)w[k]+=weights[i]*m[k];});return w;};
+
+// ---------------- ESAFL ----------------
+const DEFAULTS={seed:1,K:50,area:500,H:10,D:[800,1200],majority:[2,3],majorityFrac:0.8,
+  cyc:[1,3],cycScale:1.5e5,f:[1e9,5e9],iters:Math.log2(1e6),bw:20e6,pdBm:17,noisedBm:-100,U:1e5,speed:20,
+  lr:0.005,batch:20,epochs:1,xi:1e-4,lambda:1.35,beta:0.5,layersAtStart:4,sigmaInit:null,Nexp:null};
+
+function ESAFL(opts,trainer){
+  const C=this.C=Object.assign({},DEFAULTS,opts||{});const r=new Rng(hash(C.seed,2));
+  this.trainer=trainer||new SyntheticTrainer(C.seed);
+  // §VI-A2: K CVs in a 500 m x 500 m area, RSU at the centre (origin), antenna at (0,0,H)
+  this.cvs=[];
+  for(let k=0;k<C.K;k++){
+    const cv={id:k,seed:hash(C.seed*131+k,5),x0:r.uni(-C.area/2,C.area/2),y:r.uni(-C.area/2,C.area/2)};
+    cv.D=Math.round(r.uni(C.D[0],C.D[1]));const nm=C.majority[0]+r.int(C.majority[1]-C.majority[0]+1);
+    cv.majority=r.shuffle([...Array(NC).keys()]).slice(0,nm).sort((a,b)=>a-b);cv.labelCounts=new Array(NC).fill(0);
+    for(let i=0;i<cv.D;i++){const c=r.u()<C.majorityFrac?cv.majority[r.int(nm)]:r.int(NC);cv.labelCounts[c]++;}
+    cv.C=r.uni(C.cyc[0],C.cyc[1])*C.cycScale;cv.f=r.uni(C.f[0],C.f[1]);
+    this.cvs.push(cv);
+  }
+  // Alg. 1 line 3: estimate every CV's delay once, eq. (6)-(11)
+  for(const cv of this.cvs){
+    cv.tcomp=C.iters*cv.C*cv.D/cv.f;                                   // eq. (6)
+    cv.d=Math.hypot(cv.x0,cv.y,C.H);                                    // eq. (8) at entry
+    cv.h=Math.pow(10,-(128.1+37.6*Math.log10(cv.d/1000))/10);           // channel gain h_k (Table I)
+    cv.snr=dBm2W(C.pdBm)*cv.h/dBm2W(C.noisedBm);
+    cv.rate=C.bw*Math.log2(1+cv.snr);                                   // eq. (9)
+    cv.tup=C.U/cv.rate;                                                 // eq. (10)
+    cv.tk=cv.tcomp+cv.tup;                                              // eq. (11)
+  }
+  this.maxDelay=Math.max(...this.cvs.map(c=>c.tk));
+  C.sigmaInit=C.sigmaInit||this.maxDelay/C.layersAtStart*1.0001;
+  if(C.Nexp==null){let n=0;for(const cv of this.cvs)n+=1/this.layerOf(cv,C.sigmaInit);C.Nexp=n;}
+  this.w=this.trainer.init();this.round=0;this.t=0;this.sigma=C.sigmaInit;this.hist=[];
+  const ev=this.trainer.evaluate(this.w);this.acc=ev.acc;
+  for(const cv of this.cvs){cv.s=0;cv.recvT=0;cv.model=this.w;cv.lastShare=null;cv.lastAge=null;}
+  this.startRound();
+}
+ESAFL.prototype.layerOf=function(cv,sigma){return Math.max(1,Math.ceil(cv.tk/sigma));};       // eq. (13)
+ESAFL.prototype.pos=function(cv,T){const A=this.C.area;let x=cv.x0+this.C.speed*T;x=((x+A/2)%A+A)%A-A/2;return{x,y:cv.y};}; // eq. (7), drawn wrapping
+ESAFL.prototype.startRound=function(){
+  const t=this.round,layers={},sched=new Set(),counts={};
+  for(const cv of this.cvs){const j=this.layerOf(cv,this.sigma);layers[cv.id]=j;counts[j]=(counts[j]||0)+1;if(t%j===0)sched.add(cv.id);} // eqs. (13)-(15)
+  this.cur={round:t,t0:this.t,t1:this.t+this.sigma,sigma:this.sigma,layers,counts,sched,
+    recvT:Object.fromEntries(this.cvs.map(c=>[c.id,c.recvT])),s:Object.fromEntries(this.cvs.map(c=>[c.id,c.s]))};
+};
+ESAFL.prototype.finishRound=function(){
+  const C=this.C,cur=this.cur,t=cur.round,ups=[];
+  for(const cv of this.cvs){if(!cur.sched.has(cv.id))continue;
+    const wk=this.trainer.localUpdate(cv.model,cv,{epochs:C.epochs,batch:C.batch,lr:C.lr,xi:C.xi,seed:hash(C.seed*977+t,cv.id)});
+    ups.push({cv,wk,a:t-cv.s,j:cur.layers[cv.id]});}                                             // AoFP, eq. (20)
+  let Z=0;for(const u of ups)Z+=Math.pow(C.lambda,u.a)*u.cv.D;
+  const shares=ups.map(u=>Math.pow(C.lambda,u.a)*u.cv.D/Z);
+  if(ups.length)this.w=this.trainer.average(ups.map(u=>u.wk),shares);                           // eq. (21)
+  ups.forEach((u,i)=>{u.share=shares[i];u.cv.lastShare=shares[i];u.cv.lastAge=u.a;u.cv.s=t;u.cv.recvT=cur.t1;u.cv.model=this.w;}); // broadcast to uploaders (§IV-D), s_k(t) eq. (19)
+  const ev=this.trainer.evaluate(this.w);this.acc=ev.acc;
+  const Nact=ups.length;
+  this.hist.push({round:t,t0:cur.t0,t1:cur.t1,sigma:cur.sigma,Nact,Nexp:C.Nexp,acc:ev.acc,loss:ev.loss,counts:cur.counts,
+    ups:ups.map(u=>({id:u.cv.id,a:u.a,j:u.j,share:u.share,D:u.cv.D})),recvT:cur.recvT,s:cur.s,layers:cur.layers,sched:[...cur.sched]});
+  this.sigma=Math.max(1e-3,this.sigma+C.beta*(C.Nexp-Nact)/C.Nexp*this.sigma);                  // eq. (12)
+  this.t=cur.t1;this.round++;this.startRound();
+};
+ESAFL.prototype.advanceTo=function(T,budgetMs){const t0=Date.now();
+  while(this.cur.t1<=T){this.finishRound();if(budgetMs&&Date.now()-t0>budgetMs)return false;}this.t=Math.max(this.t,T);return true;};
+// visual state of a CV at time `now` inside round record `rec` (rec = engine.cur or a hist entry)
+// scheduled CVs: train from when they got the model, upload, then wait for the deadline (they must deliver by σᵗ)
+ESAFL.prototype.visual=function(rec,cv,now){
+  const recv=rec.recvT[cv.id],sched=Array.isArray(rec.sched)?rec.sched.includes(cv.id):rec.sched.has(cv.id);
+  const upVis=Math.min(0.6,0.3*(rec.t1-rec.t0));
+  if(sched){const tEnd=Math.max(rec.t0,Math.min(recv+cv.tcomp,rec.t1-upVis));
+    if(now<tEnd)return{state:'train',p:Math.max(0,Math.min(1,(now-recv)/Math.max(1e-6,tEnd-recv))),sched};
+    if(now<tEnd+upVis)return{state:'upload',p:(now-tEnd)/upVis,sched};return{state:'sent',p:1,sched};}
+  if(now<recv+cv.tcomp)return{state:'train',p:(now-recv)/cv.tcomp,sched};return{state:'ready',p:1,sched};
+};
+const g=typeof globalThis!=='undefined'?globalThis:window;
+g.ESAFLSIM={ESAFL,SyntheticTrainer,DEFAULTS,Rng,hash,NC};
+})();
+
+</script>
+<script>
+/* ESAFL "open questions" engine. Time-stepped (dt = 0.1 s) version of ESAFL that can switch off the paper's
+   assumptions one at a time: real road traffic with departures, several RSUs, V2V relay, adaptive local work,
+   fully asynchronous uploads, and other aggregation rules. With all switches at "paper", it follows eqs. (6)-(21).
+   Uses the same trainer interface as esafl.js. Exposes globalThis.ESAFLLAB. */
+(function(){
+'use strict';
+const {Rng,hash,SyntheticTrainer}=ESAFLSIM;
+const dBm2W=x=>Math.pow(10,x/10)/1000;
+const LAB_DEFAULTS={seed:1,mobility:'paper',geometry:'area',protocol:'layered',rsus:[{x:0,y:0}],R:250,
+  relay:false,v2v:120,adaptive:false,keepGlobal:false,lambda:1.35,beta:0.5,nexpScale:1,asyncMix:0.6,
+  K:50,area:500,speed:20,H:10,D:[800,1200],cyc:[1,3],cycScale:1.5e5,f:[1e9,5e9],iters:Math.log2(1e6),
+  bw:20e6,pdBm:17,noisedBm:-100,U:1e5,lr:0.005,batch:20,xi:1e-4,dt:0.1,warm:60};
+
+function Lab(opts,trainer){
+  const C=this.C=Object.assign({},LAB_DEFAULTS,opts||{});
+  this.trainer=trainer||new SyntheticTrainer(C.seed);
+  this.rM=new Rng(hash(C.seed,11));          // mobility only: identical traffic across variants with the same seed
+  this.t=0;this.vs=[];this.nextId=0;this.events=[];
+  this.w=this.trainer.init();this.version=0;this.acc=this.trainer.evaluate(this.w).acc;this.accHist=[[0,this.acc]];
+  this.m={ageSec:0,delivered:0,lost:0,abandoned:0,relayed:0,missed:0,ageSum:0,staleW:0,totW:0,idle:0,active:0,joined:0,contrib:new Set(),aggs:0};
+  this.inbox=[];this.lastEval=0;
+  // geometry
+  if(C.mobility==='paper'){const A=C.area;this.view={x0:-A/2,y0:-A/2,x1:A/2,y1:A/2};this.roads=[];}
+  else if(C.geometry==='highway'){this.view={x0:-900,y0:-300,x1:900,y1:300};this.roads=[];for(const y of[-40,40])for(const d of[1,-1])this.roads.push({ax:'x',c:y+d*4,dir:d,lo:-900,hi:900});}
+  else{const V=400;this.view={x0:-V,y0:-V,x1:V,y1:V};this.roads=[];for(const c of[-160,0,160])for(const d of[1,-1]){this.roads.push({ax:'x',c:c+d*4,dir:d,lo:-V,hi:V});this.roads.push({ax:'y',c:c-d*4,dir:d,lo:-V,hi:V});}}
+  if(C.mobility==='paper'){for(let k=0;k<C.K;k++)this.spawnPaper();}
+  else{// warm up traffic so the area is already populated, without FL
+    this.rate=C.geometry==='highway'?0.55:0.17;this.flOn=false;for(let s=0;s<C.warm/C.dt;s++)this.move();this.t=0;for(const v of this.vs){v.inSys=false;}this.flOn=true;}
+  this.flOn=true;
+  for(const v of this.vs)if(this.inCov(v))this.join(v);
+  // ESAFL round state, σ_init and N_exp as in the replication (four layers at start, eq. 12 target)
+  const tks=this.vs.filter(v=>v.inSys).map(v=>v.tk);const mx=tks.length?Math.max(...tks):5;
+  this.sigma=mx/4*1.0001;let n=0;for(const tk of tks)n+=1/Math.max(1,Math.ceil(tk/this.sigma));
+  this.Nexp=(C.mobility==='paper'?n:Math.max(5,n))*C.nexpScale;
+  this.round=0;this.startRound();
+}
+Lab.prototype.mkVehicle=function(x,y,hx,hy,speed){const C=this.C,id=this.nextId++,r=new Rng(hash(C.seed*7919+id,3));
+  const v={id,x,y,hx,hy,speed,alive:true,inSys:false,state:'off',seed:hash(C.seed*131+id,5)};
+  v.D=Math.round(r.uni(C.D[0],C.D[1]));const nm=2+r.int(2);v.majority=r.shuffle([...Array(10).keys()]).slice(0,nm);v.labelCounts=new Array(10).fill(0);
+  for(let i=0;i<v.D;i++){const c=r.u()<0.8?v.majority[r.int(nm)]:r.int(10);v.labelCounts[c]++;}
+  v.Ck=r.uni(C.cyc[0],C.cyc[1])*C.cycScale;v.f=r.uni(C.f[0],C.f[1]);v.tcomp=C.iters*v.Ck*v.D/v.f; // eq. (6)
+  this.vs.push(v);return v;};
+Lab.prototype.spawnPaper=function(){const C=this.C,A=C.area;const v=this.mkVehicle(this.rM.uni(-A/2,A/2),this.rM.uni(-A/2,A/2),1,0,C.speed);v.paper=true;return v;};
+Lab.prototype.spawnRoad=function(rd){const s=this.rM.uni(8,25);const p=rd.dir>0?rd.lo:rd.hi;
+  const v=rd.ax==='x'?this.mkVehicle(p,rd.c,rd.dir,0,s):this.mkVehicle(rd.c,p,0,rd.dir,s);v.road=rd;v.v0=s;return v;};
+Lab.prototype.dist=function(x,y){let m=1e9;for(const r of this.C.rsus)m=Math.min(m,Math.hypot(x-r.x,y-r.y));return m;};
+Lab.prototype.inCovXY=function(x,y){return this.C.mobility==='paper'||this.dist(x,y)<=this.C.R;};
+Lab.prototype.inCov=function(v){return v.alive&&this.inCovXY(v.x,v.y);};
+Lab.prototype.tup=function(x,y){const C=this.C;const d=Math.hypot(this.dist(x,y),C.H);const h=Math.pow(10,-(128.1+37.6*Math.log10(d/1000))/10);
+  return C.U/(C.bw*Math.log2(1+dBm2W(C.pdBm)*h/dBm2W(C.noisedBm)));};             // eqs. (8)-(10)
+// remaining time in coverage along the vehicle's straight road at its current speed (used only by adaptive training)
+Lab.prototype.sojourn=function(v){if(this.C.mobility==='paper')return 1e9;let x=v.x,y=v.y,s=0;
+  for(let k=0;k<400;k++){x+=v.hx*5;y+=v.hy*5;s+=5;if(!this.inCovXY(x,y))break;}return s/Math.max(1,v.speed);};
+Lab.prototype.join=function(v){v.inSys=true;this.m.joined++;v.base=this.w;v.baseT=this.t;v.baseVer=this.version;v.s=this.round||0;this.startTraining(v);
+  v.tk=v.tcomp*v.frac+this.tup(v.x,v.y);};                                          // eq. (11), estimated when the CV joins
+Lab.prototype.startTraining=function(v){const C=this.C;let frac=1;
+  if(C.adaptive){const soj=this.sojourn(v);const need=v.tcomp+0.5;if(soj<need)frac=Math.max(0.15,Math.min(1,(soj-0.5)/v.tcomp));}
+  v.frac=frac;v.state='train';v.trainStart=this.t;v.trainEnd=this.t+v.tcomp*frac;};
+Lab.prototype.move=function(){const C=this.C,dt=C.dt;
+  if(C.mobility==='paper'){const A=C.area;for(const v of this.vs){v.x+=C.speed*dt;if(v.x>A/2)v.x-=A;}}
+  else{for(const rd of this.roads){if(this.rM.u()<this.rate*dt)this.spawnRoad(rd);}
+    for(const v of this.vs){if(!v.alive)continue;if(this.rM.u()<0.02)v.speed=Math.max(5,Math.min(28,v.speed+this.rM.uni(-3,3)));
+      v.x+=v.hx*v.speed*dt;v.y+=v.hy*v.speed*dt;const vw=this.view;if(v.x<vw.x0-5||v.x>vw.x1+5||v.y<vw.y0-5||v.y>vw.y1+5)v.alive=false;}}
+  this.t+=dt;
+};
+Lab.prototype.local=function(v){const C=this.C;return this.trainer.localUpdate(v.base,v,{epochs:1,batch:C.batch,lr:C.lr,xi:C.xi,frac:v.frac,seed:hash(C.seed*977+v.id,Math.round(this.t*10))});};
+Lab.prototype.leave=function(v){const C=this.C;v.inSys=false;
+  const trained=v.state==='ready'||v.state==='upload';
+  if(trained&&C.relay){let nb=null,bd=C.v2v;for(const o of this.vs){if(o===v||!o.inSys)continue;const d=Math.hypot(o.x-v.x,o.y-v.y);if(d<bd){bd=d;nb=o;}}
+    if(nb){this.inbox.push({v,wk:this.local(v),base:v.s,baseVer:v.baseVer,baseT:v.baseT,at:this.t+0.5,D:v.D});this.m.relayed++;this.events.push({type:'relay',x:v.x,y:v.y,x2:nb.x,y2:nb.y,t:this.t});v.state='off';return;}}
+  if(trained){this.m.lost++;this.events.push({type:'lost',x:v.x,y:v.y,t:this.t});}else if(v.state==='train'){this.m.abandoned++;this.events.push({type:'cut',x:v.x,y:v.y,t:this.t});}
+  v.state='off';};
+Lab.prototype.startRound=function(){const t=this.round;this.r0=this.t;this.r1=this.t+this.sigma;this.sent=[];
+  for(const v of this.vs){if(!v.inSys)continue;v.layer=Math.max(1,Math.ceil(v.tk/this.sigma));v.sched=t%v.layer===0;}};   // eqs. (13)-(15)
+Lab.prototype.aggregate=function(models){const C=this.C;if(!models.length)return;
+  let Z=0;const ws=models.map(m=>{const a=Math.max(0,this.round-m.base);this.m.ageSec+=this.t-m.baseT;const q=Math.pow(C.lambda,a)*m.D;Z+=q;this.m.ageSum+=a;if(a>=2)this.m.staleW+=q;return q;});this.m.totW+=Z;
+  const shares=ws.map(q=>q/Z);let w=this.trainer.average(models.map(m=>m.wk),shares);                                 // eq. (21)
+  if(C.keepGlobal){let Dup=0,Dall=0;for(const m of models)Dup+=m.D;for(const v of this.vs)if(v.inSys)Dall+=v.D;const s=Math.min(1,Dup/Math.max(Dup,Dall));
+    w=this.trainer.average([w,this.w],[s,1-s]);}                                    // variant: absent CVs keep their share in the old global
+  this.w=w;this.version++;this.m.delivered+=models.length;this.m.aggs++;for(const m of models)this.m.contrib.add(m.v.id);};
+Lab.prototype.step=function(){const C=this.C,dt=C.dt;this.move();
+  for(const v of this.vs){if(v.inSys&&!this.inCov(v))this.leave(v);else if(!v.inSys&&v.alive&&v.state==='off'&&this.inCov(v)&&!v.joinedOnce){v.joinedOnce=true;this.join(v);}}
+  let act=0,idle=0;
+  for(const v of this.vs){if(!v.inSys)continue;act++;
+    if(v.state==='train'&&this.t>=v.trainEnd){v.state='ready';v.readyT=this.t;}
+    if(C.protocol==='async'){
+      if(v.state==='ready'){v.state='upload';v.upStart=this.t;v.upEnd=this.t+this.tup(v.x,v.y);}
+      if(v.state==='upload'&&this.t>=v.upEnd){const wk=this.local(v);const a=this.version-v.baseVer;const mix=C.asyncMix/Math.sqrt(1+a);   // FedAsync-style staleness weight
+        this.w=this.trainer.average([this.w,wk],[1-mix,mix]);this.version++;this.m.delivered++;this.m.ageSum+=a;this.m.ageSec+=this.t-v.baseT;this.m.aggs++;this.m.contrib.add(v.id);
+        this.events.push({type:'agg',t:this.t});v.base=this.w;v.baseT=this.t;v.baseVer=this.version;this.startTraining(v);}
+    }else{
+      if(v.state==='ready'&&v.sched&&this.t+this.tup(v.x,v.y)<=this.r1){v.state='upload';v.upStart=this.t;v.upEnd=this.t+this.tup(v.x,v.y);}
+      if(v.state==='upload'&&this.t>=v.upEnd){v.state='sent';this.sent.push(v);}
+      if(v.state==='ready')idle++;
+    }}
+  this.m.idle+=idle*dt;this.m.active+=act*dt;
+  if(C.protocol==='async'){for(const p of this.inbox.filter(p=>this.t>=p.at)){const a=this.version-p.baseVer;const mix=C.asyncMix/Math.sqrt(1+a);this.w=this.trainer.average([this.w,p.wk],[1-mix,mix]);this.version++;this.m.delivered++;this.m.ageSum+=a;this.m.ageSec+=this.t-p.baseT;this.m.contrib.add(p.v.id);}
+    this.inbox=this.inbox.filter(p=>this.t<p.at);
+    if(this.t-this.lastEval>=1){this.lastEval=this.t;this.acc=this.trainer.evaluate(this.w).acc;this.accHist.push([this.t,this.acc]);}}
+  else if(this.t>=this.r1){
+    for(const v of this.vs)if(v.inSys&&v.sched&&(v.state==='train'||v.state==='ready'))this.m.missed++;
+    const models=this.sent.map(v=>({v,wk:this.local(v),base:v.s,baseT:v.baseT,D:v.D}));
+    const arrived=this.inbox.filter(p=>p.at<=this.t);this.inbox=this.inbox.filter(p=>p.at>this.t);
+    this.aggregate(models.concat(arrived));
+    for(const v of this.sent){if(!v.inSys)continue;v.base=this.w;v.baseT=this.t;v.baseVer=this.version;v.s=this.round;this.startTraining(v);v.tk=v.tcomp*v.frac+this.tup(v.x,v.y);}
+    const Nact=models.length+arrived.length;this.sigma=Math.max(0.05,this.sigma+C.beta*(this.Nexp-Nact)/this.Nexp*this.sigma);   // eq. (12)
+    this.events.push({type:'agg',t:this.t});
+    this.acc=this.trainer.evaluate(this.w).acc;this.accHist.push([this.t,this.acc]);
+    this.round++;this.startRound();}
+  if(this.vs.length>400)this.vs=this.vs.filter(v=>v.alive||v.inSys);
+  this.events=this.events.filter(e=>this.t-e.t<2.5);
+};
+Lab.prototype.advanceTo=function(T,budget){const t0=Date.now();while(this.t+this.C.dt<=T){this.step();if(budget&&Date.now()-t0>budget)return false;}return true;};
+// metrics shown on the question cards
+Lab.prototype.metrics=function(){const m=this.m,mins=Math.max(1e-9,this.t/60);
+  return{delivered:m.delivered,perMin:m.delivered/mins,lost:m.lost,abandoned:m.abandoned,relayed:m.relayed,missed:m.missed,
+    avgAge:m.delivered?m.ageSum/m.delivered:0,ageSec:m.delivered?m.ageSec/m.delivered:0,idlePct:m.active?100*m.idle/m.active:0,contribPct:m.joined?100*m.contrib.size/m.joined:0,
+    stalePct:m.totW?100*m.staleW/m.totW:0,acc:this.acc,lostPct:(m.delivered+m.lost+m.abandoned)?100*(m.lost+m.abandoned)/(m.delivered+m.lost+m.abandoned):0};};
+const g=typeof globalThis!=='undefined'?globalThis:window;g.ESAFLLAB={Lab,LAB_DEFAULTS};
+})();
+
+</script>
+<script>
+{
+const $=id=>document.getElementById(id);
+const probe=document.createElement('span');probe.style.display='none';document.body.appendChild(probe);let CC={};
+const css=n=>CC[n]||(probe.style.color='var('+n+')',CC[n]=getComputedStyle(probe).color);
+const clamp=(x,a=0,b=1)=>Math.max(a,Math.min(b,x));const seg=(t,a,b)=>clamp((t-a)/(b-a));const ease=x=>x<.5?2*x*x:1-Math.pow(-2*x+2,2)/2;
+const LC=['--l1','--l2','--l3','--l4','--l5'];const layerCol=j=>css(LC[Math.min(5,j)-1]);
+const fmt=(x,d=2)=>Number(x).toFixed(d);
+function rr(g,x,y,w,h,r){g.beginPath();if(g.roundRect)g.roundRect(x,y,w,h,r);else g.rect(x,y,w,h);}
+function txt(g,s,x,y,o={}){g.font=o.font||'500 15px "IBM Plex Sans",sans-serif';g.textAlign=o.align||'left';g.textBaseline=o.base||'alphabetic';
+  if(o.halo){g.lineWidth=4;g.strokeStyle=css('--stage');g.strokeText(s,x,y);}g.fillStyle=o.col||css('--ink');g.fillText(s,x,y);g.textAlign='left';g.textBaseline='alphabetic';}
+
+// ---------------- shared map drawing ----------------
+// box {x,y,s}: square of side s px showing the 500 m area; o.cvs list with {cv,x,y,col,alpha,vis,tag,ring}
+function mapXY(box,A,x,y){return[box.x+(x+A/2)/A*box.s,box.y+(y+A/2)/A*box.s];}
+function drawArea(g,box,A,alpha,lanes){g.save();g.globalAlpha=alpha;g.fillStyle=css('--bg');g.strokeStyle=css('--line');g.lineWidth=1.5;rr(g,box.x,box.y,box.s,box.s,6);g.fill();g.stroke();
+  if(lanes){g.strokeStyle=css('--road');g.lineWidth=1;for(const y of lanes){const p=mapXY(box,A,0,y)[1];g.beginPath();g.moveTo(box.x+2,p);g.lineTo(box.x+box.s-2,p);g.stroke();}}g.restore();}
+function drawRSU(g,x,y,k,alpha,label){g.save();g.globalAlpha=alpha;const c=css('--prussian');g.fillStyle=c;g.strokeStyle=c;g.lineWidth=2.5*k;
+  g.beginPath();g.moveTo(x,y-26*k);g.lineTo(x-11*k,y+6*k);g.lineTo(x+11*k,y+6*k);g.closePath();g.fill();
+  g.beginPath();g.arc(x,y-30*k,6*k,Math.PI*1.15,Math.PI*1.85);g.stroke();g.beginPath();g.arc(x,y-30*k,11*k,Math.PI*1.15,Math.PI*1.85);g.stroke();
+  if(label)txt(g,label,x+16*k,y+4*k,{col:c,halo:true,font:`600 ${Math.round(14*k)}px "IBM Plex Sans"`});g.restore();}
+function pulse(g,x,y,f,k){if(f<0||f>1)return;g.save();g.strokeStyle=css('--up');g.globalAlpha=1-f;g.lineWidth=4*k;g.beginPath();g.arc(x,y,12*k+40*k*f,0,7);g.stroke();g.restore();}
+function drawCV(g,x,y,col,vis,k,rsu,alpha=1){
+  g.save();g.globalAlpha=alpha;const r=7*k;
+  if(vis&&vis.state==='upload'){const[rx,ry]=rsu;g.strokeStyle=css('--up');g.lineWidth=2*k;g.setLineDash([6*k,5*k]);g.globalAlpha=.7*alpha;g.beginPath();g.moveTo(x,y);g.lineTo(rx,ry);g.stroke();g.setLineDash([]);g.globalAlpha=alpha;
+    const p=ease(vis.p),px=x+(rx-x)*p,py=y+(ry-y)*p;g.fillStyle=css('--up');g.strokeStyle=css('--bg');g.lineWidth=2;rr(g,px-8*k,py-6*k,16*k,12*k,3*k);g.fill();g.stroke();}
+  g.fillStyle=col;g.beginPath();g.arc(x,y,r,0,7);g.fill();
+  if(vis){g.lineWidth=2.5*k;
+    if(vis.state==='train'){g.strokeStyle=css('--ink');g.globalAlpha=.25*alpha;g.beginPath();g.arc(x,y,r+5*k,0,7);g.stroke();g.globalAlpha=alpha;g.beginPath();g.arc(x,y,r+5*k,-Math.PI/2,-Math.PI/2+2*Math.PI*clamp(vis.p));g.stroke();}
+    else if(vis.state==='sent'){g.strokeStyle=css('--up');g.setLineDash([3*k,3*k]);g.beginPath();g.arc(x,y,r+5*k,0,7);g.stroke();g.setLineDash([]);}
+    else if(vis.state==='ready'){g.strokeStyle=css('--ink2');g.globalAlpha=.5*alpha;g.setLineDash([2*k,4*k]);g.beginPath();g.arc(x,y,r+5*k,0,7);g.stroke();g.setLineDash([]);}}
+  g.restore();}
+const mmss=t=>Math.floor(t/60)+':'+String(Math.floor(t%60)).padStart(2,'0');
+
+// =====================================================================================
+//  WALKTHROUGH
+// =====================================================================================
+const E=new ESAFLSIM.ESAFL({seed:1});
+const A=E.C.area,CVS=E.cvs,S0=E.C.sigmaInit;
+const L0=Object.fromEntries(CVS.map(c=>[c.id,E.layerOf(c,S0)]));
+for(let i=0;i<14;i++)E.finishRound();const H=E.hist;
+const maxD=E.maxDelay;
+// a representative CV for close-ups: layer 2, 120–200 m from the RSU
+const STAR=CVS.filter(c=>L0[c.id]===2&&c.d>120&&c.d<210)[0]||CVS[0];
+const EXAMPLE=[1,2,3,4].map(j=>CVS.filter(c=>L0[c.id]===j).sort((a,b)=>Math.abs(a.y)-Math.abs(b.y))[0]).filter(Boolean);
+const lanes=CVS.map(c=>c.y);
+// 10 example CVs (≤3 per layer), picked greedily to be spread out across lanes so they never overlap
+const FOCUS7=(()=>{const quota={1:3,2:3,3:3,4:3},pick=[];const cand=[...CVS].sort((a,b)=>L0[b.id]-L0[a.id]);
+  while(pick.length<10){let best=null,bd=-1;for(const c of cand){if(pick.includes(c)||!(quota[L0[c.id]]>0))continue;const d=pick.length?Math.min(...pick.map(p=>Math.abs(p.y-c.y))):1e9;if(d>bd){bd=d;best=c;}}
+    if(!best)break;pick.push(best);quota[L0[best.id]]--;}return pick;})();
+const BOX={x:40,y:96,s:580};const K=1;const RSUXY=mapXY(BOX,A,0,0);
+const DRIVE0=5+2.5*7/9;const posAt=(cv,T)=>{const p=E.pos(cv,Math.max(0,T-DRIVE0));return mapXY(BOX,A,p.x,p.y);};
+const fr=(a,b)=>`<span class="fr"><span>${a}</span><span>${b}</span></span>`;
+const EQ={
+ P:`<div class="row">P<sub>R</sub> = (0, 0, <i>H</i>),&nbsp; <i>H</i> = 10 m</div><div class="row" style="font-size:19px;color:var(--ink2)">RSU = FL server, at the origin</div>`,
+ e78:`<div class="row"><i>d</i><sup>x</sup><sub>k</sub>(<i>t</i>) = <i>d</i><sup>x</sup><sub>k</sub>(0) + <i>v</i>·<i>t</i><span class="n">(7)</span></div><div class="row"><i>d</i><sub>k</sub>(<i>t</i>) = ‖P<sub>k</sub>(<i>t</i>) − P<sub>R</sub>‖<span class="n">(8)</span></div>`,
+ e13:`<div class="row"><i>F</i><sub>k</sub>(<i>w</i>) = ${fr('1','|<i>D</i><sub>k</sub>|')} Σ<sub>j∈D<sub>k</sub></sub> <i>f</i>(<i>w</i>, <i>x</i><sub>k,j</sub>, <i>y</i><sub>k,j</sub>)<span class="n">(1)</span></div><div class="row">min<sub><i>w</i></sub> <i>F</i>(<i>w</i>) = Σ<sub>k</sub> ρ<sub>k</sub><i>F</i><sub>k</sub>(<i>w</i>),&nbsp; ρ<sub>k</sub> = ${fr('|<i>D</i><sub>k</sub>|','<i>D</i>')}<span class="n">(2–3)</span></div>`,
+ e45:`<div class="row"><i>w</i><sub>k</sub> ← <i>w</i><sub>k</sub> − η Σ<sub>j</sub> ∇<i>f</i>(<i>w</i>, <i>x</i><sub>k,j</sub>, <i>y</i><sub>k,j</sub>)<span class="n">(4)</span></div><div class="row"><i>w</i><sup>t+1</sup> = Σ<sub>k</sub> ρ<sub>k</sub> α<sup>t</sup><sub>k</sub> <i>w</i><sup>t</sup><sub>k</sub><span class="n">(5)</span></div>`,
+ e6:`<div class="row"><i>t</i><sup>comp</sup><sub>k</sub> = θ log<sub>2</sub>(1/ε) · ${fr('<i>C</i><sub>k</sub> |<i>D</i><sub>k</sub>|','<i>f</i><sub>k</sub>')}<span class="n">(6)</span></div>`,
+ e910:`<div class="row"><i>R</i><sup>t</sup><sub>k</sub> = <i>B</i> log<sub>2</sub>(1 + ${fr('<i>p</i><sub>m</sub> <i>h</i><sub>k</sub> <i>d</i><sub>k</sub>(<i>t</i>)<sup>−α</sup>','σ<sup>2</sup>')})<span class="n">(9)</span></div><div class="row"><i>t</i><sup>upload</sup><sub>k</sub> = <i>U</i> / <i>R</i><sup>t</sup><sub>k</sub><span class="n">(10)</span></div>`,
+ e11:`<div class="row"><i>t</i><sub>k</sub> = <i>t</i><sup>comp</sup><sub>k</sub> + <i>t</i><sup>upload</sup><sub>k</sub><span class="n">(11)</span></div><div class="row" style="font-size:19px;color:var(--ink2)">estimated once for every CV (Alg. 1, line 3)</div>`,
+ e13l:`<div class="row"><i>m</i><sup>t</sup><sub>k,j</sub> = 1 &nbsp;if&nbsp; σ<sup>t</sup>(<i>j</i> − 1) &lt; <i>t</i><sub>k</sub> ≤ σ<sup>t</sup><i>j</i><span class="n">(13)</span></div>`,
+ e1415:`<div class="row"><i>n</i><sup>t</sup><sub>j</sub> = 1 &nbsp;if&nbsp; <i>t</i> mod <i>j</i> = 0<span class="n">(14)</span></div><div class="row"><i>u</i><sup>t</sup><sub>k</sub> = Σ<sub>j</sub> <i>m</i><sup>t</sup><sub>k,j</sub> · <i>n</i><sup>t</sup><sub>j</sub><span class="n">(15)</span></div>`,
+ e1920:`<div class="row"><i>s</i><sub>k</sub>(<i>t</i>) = max{<i>t</i>′ &lt; <i>t</i> : <i>k</i> ∈ Π(<i>t</i>′)}<span class="n">(19)</span></div><div class="row"><i>a</i><sub>k</sub>(<i>t</i>) = <i>t</i> − <i>s</i><sub>k</sub>(<i>t</i>)<span class="n">(20)</span></div>`,
+ e1718:`<div class="row"><i>P</i><sub>k</sub>(<i>w</i>) = <i>F</i><sub>k</sub>(<i>w</i>) + ξ <i>r</i>(<i>w</i>)<span class="n">(17)</span></div><div class="row"><i>w</i><sub>k</sub> ← <i>w</i><sub>k</sub> − η(∇<i>f</i>(<i>w</i><sub>k</sub>) + ξ∇<i>r</i>(<i>w</i>))<span class="n">(18)</span></div>`,
+ e21:`<div class="row"><i>w</i><sup>t+1</sup> = Σ<sub>k</sub> ${fr('λ<sup><i>a</i><sub>k</sub>(<i>t</i>)</sup> |<i>D</i><sub>k</sub>| <i>u</i><sup>t</sup><sub>k</sub>','Σ<sub>k</sub> λ<sup><i>a</i><sub>k</sub>(<i>t</i>)</sup> |<i>D</i><sub>k</sub>| <i>u</i><sup>t</sup><sub>k</sub>')} <i>w</i><sup>t</sup><sub>k</sub><span class="n">(21)</span></div>`,
+ e12:`<div class="row">σ<sup>t</sup> = σ<sup>t−1</sup> + β ${fr('<i>N</i><sub>exp</sub> − <i>N</i><sup>t−1</sup><sub>act</sub>','<i>N</i><sub>exp</sub>')} σ<sup>t−1</sup><span class="n">(12)</span></div>`,
+};
+const LOGIC={
+ q8:`<div class="lg"><p><b>Age</b> = rounds since a CV last got the global model</p><p><b>Layer 1</b> syncs every round → age 1</p><p><b>Layer 4</b> syncs every 4th round → age 4</p><p>Higher age → more out-of-date model</p></div>`,
+ q9:`<div class="lg"><p><b>More data</b> → bigger say in the new model</p><p><b>λ &gt; 1</b> → older models get extra say (paper uses 1.35)</p><p><b>λ &lt; 1</b> → fresher models get extra say</p><p><b>λ = 1</b> → data size only</p></div>`,
+ q10:`<div class="lg"><p><b>Too few</b> CVs uploaded → deadline grows</p><p><b>Too many</b> → deadline shrinks</p><p>New deadline → layers redrawn next round</p></div>`,
+};
+// scenes: dur (s), caps [[t0,text]], eqs [[t0,t1,key]], draw(g,t,T); optional quick:{dur,caps,cards} = logic-only version
+const PHASES=[
+{title:'The setting',dur:7,caps:[[0,'One roadside unit (RSU) sits at the centre of a 500 m × 500 m area. It is the FL server.'],[3.5,'Positions are measured from the RSU: x points east, y south, and z up the antenna, of height H.']],eqs:[[3,7,'P']],
+ draw(g,t){drawArea(g,BOX,A,ease(seg(t,0,0.8)),null);axes(g,seg(t,2.5,3.5));drawRSU(g,RSUXY[0],RSUXY[1],1.3,ease(seg(t,0.6,1.6)),'RSU');
+  if(t>1.4){g.save();g.globalAlpha=seg(t,1.4,2.2);txt(g,'500 m',BOX.x+BOX.s/2,BOX.y+BOX.s+24,{align:'center',col:css('--ink2')});g.restore();}}},
+{title:'Connected vehicles',dur:9,caps:[[0,'50 connected vehicles (CVs) are scattered over the area.'],[2.5,'Each drives east at a constant 20 m/s, on its own fixed lane.'],[5.5,'CVs talk only to the RSU, never to each other. Their distance to the antenna keeps changing.']],eqs:[[4,9,'e78']],
+ draw(g,t,T){drawArea(g,BOX,A,1,lanes.map((y,i)=>i<50?y:0));drawRSU(g,...RSUXY,1.3,1,'RSU');
+  CVS.forEach((cv,i)=>{const a=ease(seg(t,i*0.03,i*0.03+0.4));if(a<=0)return;const[x,y]=posAt(cv,T);drawCV(g,x,y,css('--l5'),null,1,RSUXY,a);});
+  if(t>5){const[x,y]=posAt(STAR,T);g.save();g.globalAlpha=seg(t,5,5.8);g.strokeStyle=css('--prussian');g.lineWidth=2;g.setLineDash([5,4]);g.beginPath();g.moveTo(x,y);g.lineTo(...RSUXY);g.stroke();g.setLineDash([]);
+   drawCV(g,x,y,css('--ink'),null,1.25,RSUXY);txt(g,'CV k',x+14,y-12,{halo:true,font:'600 15px "IBM Plex Sans"'});
+   const d=Math.hypot(E.pos(STAR,Math.max(0,T-DRIVE0)).x,STAR.y,10);txt(g,'dₖ(t) = '+d.toFixed(0)+' m',(x+RSUXY[0])/2+8,(y+RSUXY[1])/2,{halo:true,col:css('--prussian'),font:'600 15px "IBM Plex Sans"'});g.restore();}
+  if(t>2.5&&t<5.5){g.save();g.globalAlpha=Math.min(seg(t,2.5,3.2),1-seg(t,4.8,5.5));txt(g,'→ v = 20 m/s',BOX.x+BOX.s-12,BOX.y-12,{align:'right',font:'600 16px "IBM Plex Sans"'});g.restore();}}},
+{title:'Local data',dur:8,caps:[[0,'Each CV holds its own data Dₖ: 800–1200 samples, mostly from 2–3 classes.'],[3.5,'So the data is non-IID. FL minimises the global loss F(w), the data-weighted sum of every CV\'s local loss Fₖ(w).']],eqs:[[3,8,'e13']],
+ draw(g,t,T){baseMap(g,T,c=>c===STAR?css('--ink'):css('--l5'),c=>c===STAR?1:0.45);
+  const[x,y]=posAt(STAR,T);txt(g,'CV k',x+14,y-12,{halo:true,font:'600 15px "IBM Plex Sans"'});
+  dataBars(g,STAR,700,110,520,250,ease(seg(t,0.2,1.2)),'CV k · |Dₖ| = '+STAR.D+' samples');
+  const others=CVS.filter(c=>c!==STAR).slice(0,4);others.forEach((c,i)=>dataBars(g,c,700+i*134,410,118,60,ease(seg(t,3+i*0.2,3.6+i*0.2)),'CV '+c.id,true));}}
+];
+// chapters 1–3 merged into one continuous 'Initial setting': setting (0–5 s), vehicles (5–12 s), local data (12–20 s)
+const MERGE=[[0,5,7],[5,12,9],[12,20,8]];const offP=document.createElement('canvas');
+function mergedDraw(g,t,T){const k=MERGE.findIndex(m=>t<m[1]);const p=k<0?2:k;const m=MERGE[p];const lt=(t-m[0])*m[2]/(m[1]-m[0]);PHASES[p].draw(g,lt,T);
+  const XF=0.6;if(p>0&&t-m[0]<XF){const pm=MERGE[p-1];if(offP.width!==vc.width){offP.width=vc.width;offP.height=vc.height;}const og=offP.getContext('2d');og.setTransform(stageScale*dpr,0,0,stageScale*dpr,0,0);og.clearRect(0,0,1280,720);
+    PHASES[p-1].draw(og,pm[2]-0.001,T);g.save();g.setTransform(1,0,0,1,0,0);g.globalAlpha=1-ease((t-m[0])/XF);g.drawImage(offP,0,0);g.restore();}}
+const SC=[
+{title:'Initial setting',dur:20,caps:[[0,'One roadside unit (RSU) sits at the centre of a 500 m × 500 m area. It is the FL server.'],[2.5,'Positions are measured from the RSU: x points east, y south, and z up the antenna, of height H.'],[5,'50 connected vehicles (CVs) are scattered over the area.'],[8,'Each drives east at a constant 20 m/s on its own lane, and talks only to the RSU, never to other CVs.'],[12,'Each CV holds its own data Dₖ: 800–1200 samples, mostly from 2–3 classes.'],[15.5,'So the data is non-IID. FL minimises the global loss F(w), the data-weighted sum of every CV\'s local loss Fₖ(w).']],eqs:[[2,5,'P'],[8,12,'e78'],[15,20,'e13']],draw:mergedDraw},
+{title:'One FL round',dur:20,caps:[[0,'A standard FL round has four steps. First, the RSU broadcasts the global model.'],[4.5,'Second, every CV trains on its own data. Some finish fast, some slowly.'],[10,'Third, each CV uploads its local model. Fourth, the RSU aggregates them.'],[15.5,'In synchronous FL the RSU waits for the slowest CV every round: the straggler problem ESAFL targets.']],eqs:[[4.5,10,'e45'],[10,20,'e45']],
+ draw(g,t,T){const tr0=4.5,span=10.5;const fin=c=>tr0+span*c.tk/maxD;
+  drawArea(g,BOX,A,1,lanes);
+  if(t<4.5){for(let i=0;i<3;i++){const f=((t-0.5)/1.6-i*0.33);if(f>0&&f<1){g.save();g.strokeStyle=css('--prussian');g.globalAlpha=1-f;g.lineWidth=3;g.beginPath();g.arc(...RSUXY,f*BOX.s*0.75,0,7);g.stroke();g.restore();}}}
+  drawRSU(g,...RSUXY,1.3,1,'RSU');
+  for(const cv of CVS){const[x,y]=posAt(cv,T);let vis=null;const f=fin(cv);
+    if(t>=1.5&&t<tr0)vis={state:'ready'};else if(t>=tr0&&t<f)vis={state:'train',p:(t-tr0)/(f-tr0)};else if(t>=f&&t<f+0.7)vis={state:'upload',p:(t-f)/0.7};else if(t>=f+0.7)vis={state:'sent'};
+    drawCV(g,x,y,css('--l5'),vis,1,RSUXY);}
+  const last=tr0+span+0.7;pulse(g,...RSUXY,(t-last)/1.2,1.3);
+  steps(g,700,110,t<4.5?0:t<10?1:t<last?2:3,['Broadcast global model','Local training','Upload local models','Aggregate']);
+  finishLine(g,700,330,520,t,tr0,span,fin);}},
+{title:'Why CVs differ: the delay model',dur:22,caps:[[0,'Training time depends on CPU cycles per sample Cₖ, data size |Dₖ| and CPU frequency fₖ.'],[8,'Upload time is the model size U divided by the Shannon rate, which falls as the CV drives away from the RSU.'],[15,'Their sum is the CV\'s delay tₖ. The RSU estimates it for all 50 CVs, and they spread widely.']],eqs:[[1,8,'e6'],[8,15,'e910'],[15,22,'e11']],
+ draw(g,t,T){baseMap(g,T,c=>c===STAR?css('--ink'):css('--l5'),c=>t<15?(c===STAR?1:0.4):1);
+  const[x,y]=posAt(STAR,T);txt(g,'CV k',x+14,y-12,{halo:true,font:'600 15px "IBM Plex Sans"'});
+  if(t<15)delayCard(g,t,T,x,y);else histo(g,700,120,520,300,t-15,null,true,T);}},
+{title:'Layering by delay',dur:16,keepPanel:true,caps:[[0,'ESAFL picks a deadline σᵗ and slices the delays into layers: layer j holds CVs with (j−1)σᵗ < tₖ ≤ jσᵗ.'],[8,'Fast CVs land in layer 1, slow ones in higher layers. Here σᵗ gives four layers, like the paper\'s Fig. 3.']],eqs:[[2,16,'e13l']],
+ draw(g,t,T){const k=ease(seg(t,3,7));baseMap(g,T,c=>mix(css('--l5'),layerCol(L0[c.id]),k),()=>1);
+  histo(g,700,120,520,300,99,{sigma:S0,reveal:seg(t,1,5)},false,T);layerChips(g,700,92,L0,seg(t,6,8));}},
+{title:'Who uploads when',dur:18,caps:[[0,'Layer j may upload only in rounds where t is divisible by j (t mod j = 0).'],[6,'Layer 1 uploads every round, layer 2 every second round, layer 4 every fourth.'],[12,'Nobody waits for stragglers: slow CVs simply take part less often.']],eqs:[],
+ draw(g,t,T){const R=Math.floor(clamp((t-1.5)/1.35,0,11.99));const ph=((t-1.5)/1.35)%1;const live=t>1.5;
+  drawArea(g,BOX,A,1,lanes);
+  for(const cv of CVS){if(FOCUS7.includes(cv))continue;const[x,y]=posAt(cv,T);g.save();g.globalAlpha=0.08;g.fillStyle=layerCol(L0[cv.id]);g.beginPath();g.arc(x,y,5,0,7);g.fill();g.restore();}
+  for(const cv of FOCUS7){const[x,y]=posAt(cv,T);const j=L0[cv.id],on=live&&R%j===0;
+    let vis=null;if(on)vis=ph<0.5?{state:'train',p:ph/0.5}:ph<0.8?{state:'upload',p:(ph-0.5)/0.3}:{state:'sent'};
+    drawCV(g,x,y,layerCol(j),vis,1.25,RSUXY,live&&!on?0.3:1);}
+  drawRSU(g,...RSUXY,1.3,1,'RSU');if(live)pulse(g,...RSUXY,(ph-0.8)/0.2,1.3);
+  schedGrid(g,700,110,520,300,R,live,L0,12);legend7(g,700,470);}},
+{title:'Staleness: Age of Federated Period',dur:16,quick:{dur:10,caps:[[0,'Slow layers upload less often, so they keep training on an older copy of the global model.'],[5,'ESAFL tracks each CV\'s "age": how many rounds since it last received the global model.']],cards:[[1,10,'q8']]},caps:[[0,'Layers sync at different rates, so CVs train on different versions of the global model.'],[6,'The age aₖ = t − sₖ counts rounds since CV k last received the global model. At t = 12: ages 1, 2, 3 and 4.'],[12,'A regulariser ξ·r(w) is added to each local loss to limit the imbalance this causes.']],eqs:[[4,12,'e1920'],[12,16,'e1718']],
+ draw(g,t,T){baseMap(g,T,c=>layerCol(L0[c.id]),c=>EXAMPLE.includes(c)?1:0.3);
+  EXAMPLE.forEach(c=>{const[x,y]=posAt(c,T);const j=L0[c.id];if(t>6){g.save();g.globalAlpha=seg(t,6,7);tag(g,x,y-22,'a = '+j,layerCol(j));g.restore();}});
+  ageRows(g,700,110,520,330,t);}},
+{title:'Age-weighted aggregation',dur:16,quick:{dur:10,caps:[[0,'When the models arrive, the RSU blends them into one, but not equally.'],[4,'More data means more say. With λ > 1, older models get a boost so slow CVs are still heard.']],cards:[[1,10,'q9']]},caps:[[0,'At the deadline the RSU averages the received models, weighting each by λ^aₖ·|Dₖ|.'],[5,'λ < 1 trusts fresh models more; λ = 1 is plain data-weighted averaging.'],[10,'The paper uses λ = 1.35: older models from slow layers get extra weight, so their data isn\'t drowned out.']],eqs:[[1,16,'e21']],
+ draw(g,t,T){const lam=t<5?1:t<10?1+(0.75-1)*ease(seg(t,5,6.5)):0.75+(1.35-0.75)*ease(seg(t,10,11.5));
+  const rec=H[12];const ups=new Set(rec.ups.map(u=>u.id));
+  baseMap(g,T,c=>layerCol(rec.layers[c.id]),c=>ups.has(c.id)?1:0.25);pulse(g,...RSUXY,((t%4)/4),1.3);
+  weightBars(g,700,96,520,380,rec,lam);}},
+{title:'Adaptive deadline',dur:14,quick:{dur:9,caps:[[0,'The deadline adjusts itself after every round.'],[4.5,'Too few uploads: give more time. Too many: tighten it. The layers are then redrawn.']],cards:[[1,9,'q10']]},caps:[[0,'σᵗ is not fixed. After each round the RSU compares how many CVs uploaded (N_act) with a target N_exp.'],[7,'Too few uploads, σ grows; too many, it shrinks. β sets how fast. Layers are redrawn every round.']],eqs:[[1,14,'e12']],
+ draw(g,t,T){const r=Math.min(13,Math.floor(seg(t,1,13)*14));const rec=H[r];
+  baseMap(g,T,c=>layerCol(rec.layers[c.id]),()=>1);sigmaChart(g,700,110,520,330,r);}},
+{title:'Putting it together',dur:20,quick:{dur:12,caps:[[0,'Each round: group CVs by speed, let the groups whose turn it is upload, blend with age weights, adjust the deadline.'],[6,'Every CV contributes at its own pace, and nobody waits for the slowest vehicle.'],[9.6,'Now try it yourself in the simulator.']],cards:[]},caps:[[0,'Every round: form layers from σᵗ, train, upload on schedule, aggregate with age weights, update σᵗ.'],[9,'Every CV keeps contributing at its own pace, and no round waits for the slowest vehicle.'],[16,'Now run it yourself in the simulator.']],eqs:[],
+ draw(g,t,T){const tEnd=H[9].t1;const s=clamp(t/16)*tEnd;const r=H.findIndex(h=>s<h.t1);const rec=H[Math.max(0,r)];
+  drawArea(g,BOX,A,1,lanes);drawRSU(g,...RSUXY,1.3,1,'RSU');
+  const its=CVS.map(cv=>{const p=E.pos(cv,Math.max(0,T-DRIVE0));const[x,y]=mapXY(BOX,A,p.x,p.y);return{cv,x,y,vis:E.visual(rec,cv,s)};}).sort((a,b)=>(a.vis.sched?1:0)-(b.vis.sched?1:0));
+  for(const it of its)drawSimCV(g,it.x,it.y,layerCol(rec.layers[it.cv.id]),it.vis,1.2,RSUXY,false);
+  drawRSU(g,...RSUXY,1.3,1,'RSU');pulse(g,...RSUXY,(s-rec.t0)/0.5,1.3);
+  loopPanel(g,700,110,520,360,rec,s,t);}},
+];
+let vMode='full',TOT=0;
+const eff=S=>vMode==='quick'&&S.quick?{dur:S.quick.dur,caps:S.quick.caps,eqs:S.quick.cards}:{dur:S.dur,caps:S.caps,eqs:S.eqs};
+function timeline(){TOT=0;SC.forEach(S=>{S.start=TOT;S.len=eff(S).dur;TOT+=S.len;});}timeline();
+
+// ---- scene helpers ----
+function baseMap(g,T,colFn,alphaFn,visFn){drawArea(g,BOX,A,1,lanes);drawRSU(g,...RSUXY,1.3,1,'RSU');
+  for(const cv of CVS){const[x,y]=posAt(cv,T);drawCV(g,x,y,colFn(cv),visFn?visFn(cv):null,cv===STAR&&colFn(cv)===css('--ink')?1.25:1,RSUXY,alphaFn(cv));}}
+function axes(g,a){if(a<=0)return;g.save();g.globalAlpha=a;const[x,y]=RSUXY;const c=css('--prussian');g.strokeStyle=c;g.fillStyle=c;g.lineWidth=2;
+  const arr=(x1,y1,x2,y2,l)=>{g.beginPath();g.moveTo(x1,y1);g.lineTo(x2,y2);g.stroke();const an=Math.atan2(y2-y1,x2-x1);g.beginPath();g.moveTo(x2,y2);g.lineTo(x2-10*Math.cos(an-0.4),y2-10*Math.sin(an-0.4));g.lineTo(x2-10*Math.cos(an+0.4),y2-10*Math.sin(an+0.4));g.fill();txt(g,l,x2+(x2>x1?8:-4),y2+(y2>y1?18:-6),{col:c,font:'600 16px "IBM Plex Sans"',halo:true});};
+  arr(x,y+12,x+120,y+12,'x (east)');arr(x,y+12,x,y+120,'y (south)');arr(x-60,y,x-60,y-70,'z');g.restore();}
+function mix(c1,c2,k){const p=s=>s.match(/[\d.]+/g).map(Number);const a=p(c1),b=p(c2);return`rgb(${a.slice(0,3).map((v,i)=>Math.round(v+(b[i]-v)*k)).join(',')})`;}
+function tag(g,x,y,s,col){g.font='600 14px "IBM Plex Sans"';const w=g.measureText(s).width+12;g.fillStyle=col;rr(g,x-w/2,y-12,w,22,6);g.fill();txt(g,s,x,y+4,{align:'center',col:'#fff',font:'600 14px "IBM Plex Sans"'});}
+function dataBars(g,cv,x,y,w,h,a,label,small){if(a<=0)return;g.save();g.globalAlpha=a;const m=Math.max(...cv.labelCounts);const bw=w/10;
+  if(label)txt(g,label,x,y-10,{font:small?'500 13px "IBM Plex Sans"':'600 17px "IBM Plex Sans"',col:small?css('--ink2'):css('--ink')});
+  cv.labelCounts.forEach((c,i)=>{const bh=h*c/m*a;g.fillStyle=cv.majority.includes(i)?css('--ink'):css('--l5');rr(g,x+i*bw+2,y+h-bh,bw-4,bh,2);g.fill();if(!small)txt(g,String(i),x+i*bw+bw/2,y+h+18,{align:'center',col:css('--ink2'),font:'13px "IBM Plex Sans"'});});
+  if(!small)txt(g,'class',x+w,y+h+36,{align:'right',col:css('--ink2'),font:'13px "IBM Plex Sans"'});g.restore();}
+function steps(g,x,y,act,names){names.forEach((n,i)=>{const yy=y+i*44;const on=i===act;g.fillStyle=on?css('--ink'):css('--line');g.beginPath();g.arc(x+14,yy,14,0,7);g.fill();
+  txt(g,String(i+1),x+14,yy+5,{align:'center',col:on?css('--bg'):css('--ink2'),font:'600 15px "IBM Plex Sans"'});txt(g,n,x+40,yy+6,{col:on?css('--ink'):css('--ink2'),font:(on?'600':'500')+' 19px "IBM Plex Sans"'});});}
+function finishLine(g,x,y,w,t,tr0,span,fin){if(t<tr0)return;txt(g,'when each CV\'s model arrives',x,y-8,{col:css('--ink2'),font:'500 14px "IBM Plex Sans"'});
+  g.strokeStyle=css('--line');g.lineWidth=2;g.beginPath();g.moveTo(x,y+60);g.lineTo(x+w,y+60);g.stroke();
+  const X=v=>x+w*(v-tr0)/(span+0.7);let arrived=0;
+  CVS.forEach((c,i)=>{const f=fin(c)+0.7;if(t<f)return;arrived++;g.fillStyle=css('--l5');g.beginPath();g.arc(X(f),y+60-8-(i%6)*7,4,0,7);g.fill();});
+  const now=Math.min(t,tr0+span+0.7);g.strokeStyle=css('--warn');g.lineWidth=2;g.beginPath();g.moveTo(X(now),y+6);g.lineTo(X(now),y+70);g.stroke();
+  txt(g,arrived+' / 50 arrived',x,y+96,{font:'600 18px "IBM Plex Sans"'});
+  if(t>15.5){g.save();g.globalAlpha=seg(t,15.5,16.5);txt(g,'RSU idle, waiting for the last CV',X(tr0+span+0.7),y+124,{align:'right',col:css('--warn'),font:'600 16px "IBM Plex Sans"'});g.restore();}}
+function delayCard(g,t,T,x,y){const X0=700,Y0=110;
+  const c=STAR;txt(g,'Delay of CV k',X0,Y0,{font:'600 19px "IBM Plex Sans"'});
+  const lines=[['Cₖ',(c.C/1e5).toFixed(2)+' × 10⁵ cycles/sample'],['|Dₖ|',c.D+' samples'],['fₖ',(c.f/1e9).toFixed(2)+' GHz']];
+  lines.forEach((l,i)=>{if(t<0.6+i*0.6)return;txt(g,l[0],X0,Y0+38+i*30,{col:css('--ink2'),font:'500 17px "IBM Plex Sans"'});txt(g,l[1],X0+70,Y0+38+i*30,{font:'500 17px "IBM Plex Sans"'});});
+  const bw=360;if(t>2.5){const p=ease(seg(t,2.5,5));g.fillStyle=css('--ink');rr(g,X0,Y0+138,bw*p,22,4);g.fill();txt(g,'t_comp = '+fmt(c.tcomp)+' s',X0+bw*p+10,Y0+155,{font:'600 17px "IBM Plex Sans"'});}
+  if(t>8){const p=E.pos(c,Math.max(0,T-DRIVE0));const d=Math.hypot(p.x,p.y,10);const h=Math.pow(10,-(128.1+37.6*Math.log10(d/1000))/10);const R=E.C.bw*Math.log2(1+Math.pow(10,1.7)/1000*h/Math.pow(10,-10)/1000*1000);
+    // rate vs distance curve
+    const cx=X0,cy=Y0+190,cw=260,ch=150;g.strokeStyle=css('--line');g.lineWidth=1;g.strokeRect(cx,cy,cw,ch);
+    const Rd=dd=>E.C.bw*Math.log2(1+(Math.pow(10,1.7)/1000)*Math.pow(10,-(128.1+37.6*Math.log10(dd/1000))/10)/(Math.pow(10,-10)/1000));
+    const Rmax=Rd(15);g.strokeStyle=css('--prussian');g.lineWidth=2.5;g.beginPath();for(let i=0;i<=60;i++){const dd=15+i*(360-15)/60;const px=cx+cw*(dd-15)/345,py=cy+ch-ch*Rd(dd)/Rmax;i?g.lineTo(px,py):g.moveTo(px,py);}g.stroke();
+    const px=cx+cw*(Math.min(360,d)-15)/345,py=cy+ch-ch*Rd(Math.min(360,d))/Rmax;g.fillStyle=css('--ink');g.beginPath();g.arc(px,py,6,0,7);g.fill();
+    txt(g,'rate R vs distance d',cx,cy-8,{col:css('--ink2'),font:'500 14px "IBM Plex Sans"'});txt(g,'d →',cx+cw-4,cy+ch+18,{align:'right',col:css('--ink2'),font:'13px "IBM Plex Sans"'});
+    const tu=E.C.U/Rd(d);txt(g,'d = '+d.toFixed(0)+' m',cx+cw+16,cy+30,{font:'500 17px "IBM Plex Sans"'});txt(g,'R = '+(Rd(d)/1e6).toFixed(0)+' Mbit/s',cx+cw+16,cy+60,{font:'500 17px "IBM Plex Sans"'});
+    txt(g,'t_upload = '+(tu*1000).toFixed(2)+' ms',cx+cw+16,cy+90,{font:'600 17px "IBM Plex Sans"'});
+    // waves from CV towards RSU
+    for(let i=0;i<3;i++){const f=((t*0.9)+i/3)%1;g.save();g.strokeStyle=css('--prussian');g.globalAlpha=(1-f)*0.8;g.lineWidth=2;const ang=Math.atan2(RSUXY[1]-y,RSUXY[0]-x);g.beginPath();g.arc(x,y,12+f*40,ang-0.5,ang+0.5);g.stroke();g.restore();}}}
+function histo(g,x,y,w,h,tt,lay,fly,T){const bw=maxD*1.04/22;const cnt=new Array(22).fill(0);const X=v=>x+w*v/(maxD*1.04);
+  const order=[...CVS].sort((a,b)=>a.id-b.id);const placed=[];
+  order.forEach((c,i)=>{const at=fly?seg(tt,0.3+i*0.06,0.9+i*0.06):1;if(at<=0)return;const b=Math.min(21,Math.floor(c.tk/bw));const k=cnt[b]++;placed.push({c,b,k,at});});
+  const cell=Math.min(18,(h-30)/Math.max(6,Math.max(...cnt)));
+  g.strokeStyle=css('--line');g.lineWidth=1.5;g.beginPath();g.moveTo(x,y+h);g.lineTo(x+w,y+h);g.stroke();
+  for(let s=0;s<=maxD*1.04;s+=1)txt(g,s+' s',X(s),y+h+20,{align:'center',col:css('--ink2'),font:'13px "IBM Plex Sans"'});
+  txt(g,'number of CVs by delay tₖ',x,y-10,{col:css('--ink2'),font:'500 14px "IBM Plex Sans"'});
+  for(const p of placed){const tx=X(p.b*bw)+2,ty=y+h-(p.k+1)*cell;let px=tx,py=ty;
+    if(p.at<1){const[mx,my]=posAt(p.c,T);const e=ease(p.at);px=mx+(tx-mx)*e;py=my+(ty-my)*e;}
+    const col=lay?mix(css('--l5'),layerCol(L0[p.c.id]),clamp(lay.reveal*1.3)):css('--l5');g.fillStyle=col;rr(g,px,py,X(bw)-X(0)-4,cell-3,3);g.fill();}
+  if(lay){for(let j=1;j<=4;j++){const a=seg(lay.reveal,(j-1)/4,j/4);if(a<=0)continue;const xx=X(j*lay.sigma);g.save();g.globalAlpha=a;g.strokeStyle=css('--ink');g.setLineDash([5,4]);g.lineWidth=1.5;g.beginPath();g.moveTo(xx,y+4);g.lineTo(xx,y+h);g.stroke();g.setLineDash([]);
+    txt(g,j+'σ',xx,y+h+40,{align:'center',font:'600 14px "IBM Plex Sans"'});txt(g,'L'+j,X((j-0.5)*lay.sigma),y+16,{align:'center',col:layerCol(j),font:'700 16px "IBM Plex Sans"'});g.restore();}}}
+function layerChips(g,x,y,lay,a){if(a<=0)return;g.save();g.globalAlpha=a;const c={};for(const k in lay)c[lay[k]]=(c[lay[k]]||0)+1;
+  [1,2,3,4].forEach((j,i)=>{g.fillStyle=layerCol(j);g.beginPath();g.arc(x+8+i*130,y+380,7,0,7);g.fill();txt(g,'Layer '+j+': '+(c[j]||0),x+22+i*130,y+386,{font:'600 15px "IBM Plex Sans"'});});g.restore();}
+function schedGrid(g,x,y,w,h,R,live,lay,ncol){const rows=4,lw=46,cw=(w-lw)/ncol,rh=Math.min(56,(h-40)/rows);const c={};for(const k in lay)c[lay[k]]=(c[lay[k]]||0)+1;
+  txt(g,'round t',x+lw,y-10,{col:css('--ink2'),font:'500 14px "IBM Plex Sans"'});
+  for(let t=0;t<ncol;t++)txt(g,String(t),x+lw+t*cw+cw/2,y+14,{align:'center',col:t===R&&live?css('--ink'):css('--ink2'),font:(t===R&&live?'700':'500')+' 14px "IBM Plex Sans"'});
+  for(let j=1;j<=rows;j++){const yy=y+24+(j-1)*rh;txt(g,'L'+j,x,yy+rh/2+5,{col:layerCol(j),font:'700 16px "IBM Plex Sans"'});
+    for(let t=0;t<ncol;t++){const fire=t%j===0,shown=live&&t<=R;g.fillStyle=fire&&shown?layerCol(j):css('--line');g.globalAlpha=fire&&shown?(t===R?1:0.75):(shown?0.6:0.3);rr(g,x+lw+t*cw+2,yy+2,cw-4,rh-4,5);g.fill();g.globalAlpha=1;
+      if(fire&&shown)txt(g,String(c[j]||0),x+lw+t*cw+cw/2,yy+rh/2+5,{align:'center',col:'#fff',font:'600 13px "IBM Plex Sans"'});}}
+  if(live){g.strokeStyle=css('--ink');g.lineWidth=2;rr(g,x+lw+R*cw,y+22,cw,rows*rh+4,6);g.stroke();
+    const on=[1,2,3,4].filter(j=>R%j===0);const n=on.reduce((s,j)=>s+(c[j]||0),0);txt(g,'Round '+R+': layer '+on.join(', ')+' upload ('+n+' of 50 CVs)',x+lw,y+24+rows*rh+32,{font:'600 18px "IBM Plex Sans"'});}}
+function legend7(g,x,y){g.fillStyle=css('--bg');g.strokeStyle=css('--line');g.lineWidth=1;rr(g,x-40,y,580,210,12);g.fill();g.stroke();
+  const fq=['every round','every 2nd round','every 3rd round','every 4th round'];
+  fq.forEach((f,i)=>{const yy=y+34+i*34;g.fillStyle=layerCol(i+1);g.beginPath();g.arc(x-12,yy-5,8,0,7);g.fill();txt(g,'Layer '+(i+1)+': uploads '+f,x+6,yy,{font:'500 17px "IBM Plex Sans"'});});
+  const gx=x+300,items=[['train','training'],['upload','uploading to RSU'],['sent','model delivered'],['off','not its turn']];
+  items.forEach((it,i)=>{const yy=y+34+i*34;const cx=gx,cy=yy-5;
+    if(it[0]==='upload'){g.fillStyle=css('--up');rr(g,cx-9,cy-6,18,12,3);g.fill();}
+    else{g.save();g.globalAlpha=it[0]==='off'?0.3:1;g.fillStyle=layerCol(1);g.beginPath();g.arc(cx,cy,7,0,7);g.fill();g.restore();
+      if(it[0]==='train'){g.strokeStyle=css('--ink');g.lineWidth=2.5;g.beginPath();g.arc(cx,cy,12,-Math.PI/2,Math.PI*0.9);g.stroke();}
+      if(it[0]==='sent'){g.strokeStyle=css('--up');g.lineWidth=2.5;g.setLineDash([3,3]);g.beginPath();g.arc(cx,cy,12,0,7);g.stroke();g.setLineDash([]);}}
+    txt(g,it[1],cx+22,yy,{font:'500 17px "IBM Plex Sans"'});});
+  txt(g,'Showing 10 example CVs; cell numbers count all 50.',x-24,y+190,{col:css('--ink2'),font:'14px "IBM Plex Sans"'});}
+function ageRows(g,x,y,w,h,t){const tNow=12,lw=70,cw=(w-lw)/13,rh=64;
+  txt(g,'uploads of one CV per layer, rounds 0–12',x,y-10,{col:css('--ink2'),font:'500 14px "IBM Plex Sans"'});
+  for(let r=0;r<=12;r++)txt(g,String(r),x+lw+r*cw+cw/2,y+16,{align:'center',col:r===tNow?css('--ink'):css('--ink2'),font:(r===tNow?'700':'500')+' 14px "IBM Plex Sans"'});
+  EXAMPLE.forEach((c,i)=>{const j=L0[c.id],yy=y+30+i*rh;txt(g,'L'+j+' CV',x,yy+rh/2,{col:layerCol(j),font:'700 15px "IBM Plex Sans"'});
+    g.strokeStyle=css('--line');g.lineWidth=2;g.beginPath();g.moveTo(x+lw,yy+rh/2-5);g.lineTo(x+w,yy+rh/2-5);g.stroke();
+    for(let r=0;r<=12;r++){if(r%j!==0)continue;const a=seg(t,0.4+r*0.25,0.7+r*0.25);if(a<=0)continue;g.save();g.globalAlpha=a;g.fillStyle=layerCol(j);g.beginPath();g.arc(x+lw+r*cw+cw/2,yy+rh/2-5,8,0,7);g.fill();g.restore();}
+    if(t>6){const s=tNow-j;const a=seg(t,6+i*0.4,6.6+i*0.4);g.save();g.globalAlpha=a;const x1=x+lw+s*cw+cw/2,x2=x+lw+tNow*cw+cw/2,yb=yy+rh/2+14;g.strokeStyle=css('--ink');g.lineWidth=2;
+      g.beginPath();g.moveTo(x1,yb-6);g.lineTo(x1,yb);g.lineTo(x2,yb);g.lineTo(x2,yb-6);g.stroke();txt(g,'a = '+tNow+' − '+s+' = '+j,(x1+x2)/2,yb+18,{align:'center',font:'600 14px "IBM Plex Sans"'});g.restore();}});}
+function weightBars(g,x,y,w,h,rec,lam){const ups=[...rec.ups].sort((a,b)=>a.a-b.a||b.D-a.D);let Z=0;for(const u of ups)Z+=Math.pow(lam,u.a)*u.D;
+  txt(g,'λ = '+lam.toFixed(2),x,y+6,{font:'600 26px Literata,serif'});txt(g,ups.length+' models received at t = 12, sorted by age a',x+150,y+2,{col:css('--ink2'),font:'500 14px "IBM Plex Sans"'});
+  const top=y+40,bh=h-150,bw=w/ups.length;const maxS=0.12;
+  ups.forEach((u,i)=>{const s=Math.pow(lam,u.a)*u.D/Z;const hh=bh*Math.min(1,s/maxS);g.fillStyle=css(LC[Math.min(4,u.a)-1]);rr(g,x+i*bw+1,top+bh-hh,Math.max(1,bw-2),hh,2);g.fill();});
+  g.strokeStyle=css('--line');g.beginPath();g.moveTo(x,top+bh);g.lineTo(x+w,top+bh);g.stroke();txt(g,'weight of each model',x,top+bh+20,{col:css('--ink2'),font:'13px "IBM Plex Sans"'});
+  const grp={};ups.forEach(u=>{const k=u.a===1?'a = 1 (fresh)':'a ≥ 2 (stale)';grp[k]=(grp[k]||0)+Math.pow(lam,u.a)*u.D/Z;});
+  const ks=['a = 1 (fresh)','a ≥ 2 (stale)'];let xx=x;const yb=top+bh+44;ks.forEach((k,i)=>{const v=grp[k]||0;g.fillStyle=i?css('--l2'):css('--l1');rr(g,xx,yb,w*v,26,4);g.fill();if(w*v>120)txt(g,k+'  '+(v*100).toFixed(0)+'%',xx+8,yb+18,{col:'#fff',font:'600 14px "IBM Plex Sans"'});xx+=w*v;});
+  txt(g,'total weight: fresh vs stale',x,yb+48,{col:css('--ink2'),font:'13px "IBM Plex Sans"'});}
+function sigmaChart(g,x,y,w,h,r){const n=14,cw=w/n;const sm=Math.max(...H.map(z=>z.sigma))*1.25;const nm=50;
+  txt(g,'per round',x,y-10,{col:css('--ink2'),font:'500 14px "IBM Plex Sans"'});
+  const top=y+10,ch=h-70;const Ys=v=>top+ch-ch*v/sm,Yn=v=>top+ch-ch*v/nm;
+  for(let i=0;i<=r;i++){const z=H[i];g.fillStyle=css('--l5');g.globalAlpha=.55;rr(g,x+i*cw+6,Yn(z.Nact),cw-12,top+ch-Yn(z.Nact),3);g.fill();g.globalAlpha=1;}
+  g.strokeStyle=css('--ink2');g.setLineDash([5,4]);g.beginPath();g.moveTo(x,Yn(E.C.Nexp));g.lineTo(x+w,Yn(E.C.Nexp));g.stroke();g.setLineDash([]);txt(g,'N_exp = '+E.C.Nexp.toFixed(1),x+w,top-2,{align:'right',col:css('--ink2'),font:'600 14px "IBM Plex Sans"'});
+  g.strokeStyle=css('--l1');g.lineWidth=3;g.beginPath();for(let i=0;i<=r;i++){const px=x+i*cw+cw/2,py=Ys(H[i].sigma);i?g.lineTo(px,py):g.moveTo(px,py);}g.stroke();
+  for(let i=0;i<=r;i++){g.fillStyle=css('--l1');g.beginPath();g.arc(x+i*cw+cw/2,Ys(H[i].sigma),4,0,7);g.fill();}
+  g.strokeStyle=css('--line');g.beginPath();g.moveTo(x,top+ch);g.lineTo(x+w,top+ch);g.stroke();
+  const z=H[r];txt(g,'round '+r+':  N_act = '+z.Nact+',  σ = '+z.sigma.toFixed(2)+' s',x,top+ch+34,{font:'600 18px "IBM Plex Sans"'});
+  txt(g,'line: σᵗ   bars: N_act',x,top+ch+58,{col:css('--ink2'),font:'13px "IBM Plex Sans"'});}
+function loopPanel(g,x,y,w,h,rec,s,t){const items=vMode==='quick'?['Group CVs into layers by delay','Pick the layers whose turn it is','Those CVs train on their own data','They upload before the deadline','RSU blends models, weighting by data and age','Adjust the deadline for next round']:['Assign layers with σᵗ (eq. 13)','Scheduled layers: t mod j = 0 (eq. 14–15)','CVs train locally (eq. 18)','Upload before the deadline σᵗ','Aggregate with λ^a·|D| (eq. 21)','Update σᵗ (eq. 12)'];
+  const f=(s-rec.t0)/(rec.t1-rec.t0);const act=f<0.05?0:f<0.12?1:f<0.6?2:f<0.92?3:4;
+  items.forEach((n,i)=>{const on=i===act||(i===5&&f>0.97);txt(g,(on?'● ':'○ ')+n,x,y+i*34,{col:on?css('--ink'):css('--ink2'),font:(on?'600':'500')+' 17px "IBM Plex Sans"'});});
+  const n=rec.sched.length;txt(g,'round '+rec.round,x,y+250,{font:'600 30px Literata,serif'});txt(g,'σᵗ = '+rec.sigma.toFixed(2)+' s · '+n+' of 50 CVs upload',x,y+282,{col:css('--ink2'),font:'500 17px "IBM Plex Sans"'});
+  $('cta').style.display=t>16?'block':'none';}
+
+// ---- player ----
+const vc=$('vc');const off=document.createElement('canvas');let vT=0,vPlay=false,vRate=1,vLast=performance.now(),dpr=Math.min(2,devicePixelRatio||1),stageScale=1;
+function layoutStage(){const w=$('stage').clientWidth;stageScale=w/1280;$('inner').style.transform=`scale(${stageScale})`;const bs=Math.round(1280*stageScale*dpr);if(vc.width!==bs){vc.width=bs;vc.height=Math.round(720*stageScale*dpr);}}
+new ResizeObserver(layoutStage).observe($('stage'));
+const scrub=$('scrub');function buildScrub(){scrub.innerHTML=SC.map((s,i)=>`<div class="seg" style="flex:${s.len}" title="${i+1}. ${s.title}"><i></i></div>`).join('');}buildScrub();
+function seek(e){const r=scrub.getBoundingClientRect();vT=clamp((e.clientX-r.left)/r.width)*TOT*0.9999;renderV();}
+scrub.addEventListener('pointerdown',e=>{scrub.setPointerCapture(e.pointerId);seek(e);scrub.onpointermove=seek;});
+scrub.addEventListener('pointerup',()=>{scrub.onpointermove=null;});
+scrub.addEventListener('keydown',e=>{if(e.key==='ArrowRight'){vT=Math.min(TOT-0.01,vT+5);renderV();}if(e.key==='ArrowLeft'){vT=Math.max(0,vT-5);renderV();}});
+$('vplay').onclick=()=>{if(vT>=TOT-0.05)vT=0;vPlay=!vPlay;$('vplay').textContent=vPlay?'Pause':'Play';};
+$('vrate').onchange=e=>vRate=+e.target.value;
+$('vmode').onchange=e=>{const i0=SC.findIndex(s=>vT<s.start+s.len);const i=i0<0?SC.length-1:i0;const f=(vT-SC[i].start)/SC[i].len;vMode=e.target.value;timeline();buildScrub();vT=SC[i].start+f*SC[i].len;lastEq='';lastCap='';renderV();};
+$('cta').onclick=()=>{location.hash='#simulator';};
+let lastCap='',lastEq='';
+function renderV(){CC={};const g=vc.getContext('2d');g.setTransform(stageScale*dpr,0,0,stageScale*dpr,0,0);g.clearRect(0,0,1280,720);
+  const i0=SC.findIndex(s=>vT<s.start+s.len);const i=i0<0?SC.length-1:i0;const S=SC[i];const ef=eff(S);const tl=vT-S.start;const t=tl*S.dur/ef.dur;
+  try{S.draw(g,t,vT);}catch(err){console.error(err);}
+  // seamless transitions: the map keeps running (same RSU, same cars at the same positions) and cross-fades
+  // from the previous chapter's look; only the right-hand panel fades in fresh
+  const XF=0.7;
+  if(tl<XF){const k=1-ease(tl/XF);
+    if(i>0){const P=SC[i-1];if(off.width!==vc.width){off.width=vc.width;off.height=vc.height;}const og=off.getContext('2d');og.setTransform(stageScale*dpr,0,0,stageScale*dpr,0,0);og.clearRect(0,0,1280,720);
+      const cta=$('cta').style.display;try{P.draw(og,P.dur-0.001,vT);}catch(err){}$('cta').style.display=cta;
+      g.save();g.setTransform(1,0,0,1,0,0);g.globalAlpha=k;const sx=(BOX.x-12)*stageScale*dpr,sy=(BOX.y-12)*stageScale*dpr,sw=(BOX.s+24)*stageScale*dpr,sh=(BOX.s+40)*stageScale*dpr;
+      g.drawImage(off,sx,sy,sw,sh,sx,sy,sw,sh);
+      if(S.keepPanel){const px=640*stageScale*dpr,py=80*stageScale*dpr,pw=640*stageScale*dpr,ph=420*stageScale*dpr;g.drawImage(off,px,py,pw,ph,px,py,pw,ph);}g.restore();}
+    if(!S.keepPanel){g.fillStyle=css('--stage');g.globalAlpha=k;g.fillRect(640,80,640,420);g.globalAlpha=1;}}
+  $('chap').innerHTML=`<small>${i+1} / ${SC.length}</small>${S.title}`;
+  let cap='';for(const c of ef.caps)if(tl>=c[0])cap=c[1];if(cap!==lastCap){$('cap').textContent=cap;lastCap=cap;}
+  let eq='';for(const e of ef.eqs)if(tl>=e[0]&&tl<e[1])eq=e[2];if(eq!==lastEq){const el=$('eq');if(eq){el.innerHTML=EQ[eq]||LOGIC[eq];el.classList.add('on');}else el.classList.remove('on');lastEq=eq;}
+  if(S!==SC[SC.length-1])$('cta').style.display='none';
+  [...scrub.children].forEach((d,k)=>{const s=SC[k];d.firstChild.style.width=(clamp((vT-s.start)/s.len)*100)+'%';});
+  $('vtime').textContent=mmss(vT)+' / '+mmss(TOT);$('chapname').textContent=`Chapter ${i+1}: ${S.title}`;}
+
+// =====================================================================================
+//  SIMULATOR
+// =====================================================================================
+let eng,sPlay=true,sSpeed=1,simClock=0,sel=null,sOpts={lambda:1.35,beta:0.5,seed:1};
+function sBuild(){eng=new ESAFLSIM.ESAFL(sOpts);simClock=0;sel=null;renderInsp();}
+const mc=$('mc');let mBox=null,mHit=[];
+function fitC(c){const r=c.parentElement.getBoundingClientRect(),d=Math.min(2,devicePixelRatio||1);const w=Math.max(10,r.width),h=Math.max(10,r.height);
+  if(c.width!==Math.round(w*d)||c.height!==Math.round(h*d)){c.width=Math.round(w*d);c.height=Math.round(h*d);}const g=c.getContext('2d');g.setTransform(d,0,0,d,0,0);g.clearRect(0,0,w,h);return{g,w,h};}
+// simplified map: only CVs scheduled this round stand out; the rest are faint dots
+function drawSimCV(g,x,y,col,vis,k,rsu,dim){const r=6*k;g.save();
+  if(!vis.sched){g.globalAlpha=dim?0.12:0.28;g.fillStyle=col;g.beginPath();g.arc(x,y,r*0.8,0,7);g.fill();g.restore();return;}
+  g.globalAlpha=dim?0.3:1;
+  if(vis.state==='upload'){g.strokeStyle=css('--up');g.globalAlpha*=0.25;g.lineWidth=1.5;g.beginPath();g.moveTo(x,y);g.lineTo(...rsu);g.stroke();g.globalAlpha=dim?0.3:1;
+    const p=ease(vis.p),px=x+(rsu[0]-x)*p,py=y+(rsu[1]-y)*p;g.fillStyle=css('--up');rr(g,px-6*k,py-4*k,12*k,8*k,2*k);g.fill();}
+  g.fillStyle=col;g.beginPath();g.arc(x,y,r,0,7);g.fill();
+  if(vis.state==='train'){g.strokeStyle=css('--ink');g.lineWidth=2;g.beginPath();g.arc(x,y,r+4*k,-Math.PI/2,-Math.PI/2+2*Math.PI*clamp(vis.p));g.stroke();}
+  else if(vis.state==='sent'){g.strokeStyle=css('--up');g.lineWidth=2;g.beginPath();g.arc(x,y,r+4*k,0,7);g.stroke();}
+  g.restore();}
+function drawSimMap(){const{g,w,h}=fitC(mc);const s=Math.min(w,h)-16;const box={x:(w-s)/2,y:(h-s)/2,s};mBox=box;const Aa=eng.C.area;const k=Math.max(0.6,s/600);
+  drawArea(g,box,Aa,1,null);const rsu=mapXY(box,Aa,0,0);
+  const cur=eng.cur;mHit=[];const items=[];
+  for(const cv of eng.cvs){const p=eng.pos(cv,simClock);const[x,y]=mapXY(box,Aa,p.x,p.y);items.push({cv,x,y,vis:eng.visual(cur,cv,simClock)});mHit.push({x,y,cv});}
+  items.sort((a,b)=>(a.vis.sched?1:0)-(b.vis.sched?1:0));
+  for(const it of items)drawSimCV(g,it.x,it.y,layerCol(cur.layers[it.cv.id]),it.vis,k,rsu,sel&&sel!==it.cv);
+  if(sel){const it=items.find(i=>i.cv===sel);g.strokeStyle=css('--ink');g.lineWidth=2;g.beginPath();g.arc(it.x,it.y,14*k,0,7);g.stroke();g.setLineDash([4,4]);g.strokeStyle=css('--prussian');g.beginPath();g.moveTo(it.x,it.y);g.lineTo(...rsu);g.stroke();g.setLineDash([]);
+    if(!it.vis.sched){g.fillStyle=layerCol(cur.layers[sel.id]);g.beginPath();g.arc(it.x,it.y,6*k,0,7);g.fill();}}
+  g.fillStyle=css('--bg');g.beginPath();g.arc(rsu[0],rsu[1]-8*k,22*k,0,7);g.fill();drawRSU(g,...rsu,1.1*k,1,null);
+  pulse(g,...rsu,(simClock-cur.t0)/0.5,k);
+  const lu='Round '+cur.round+' · uploading: '+[1,2,3,4,5,6,7,8].filter(j=>cur.round%j===0&&Object.values(cur.layers).includes(j)).map(j=>'layer '+j).join(', ');if($('mapround').textContent!==lu)$('mapround').textContent=lu;
+  const c={};for(const id in cur.layers){const j=Math.min(5,cur.layers[id]);c[j]=(c[j]||0)+1;}
+  $('maplegend').innerHTML=Object.keys(c).sort().map(j=>`<span><i style="background:var(${LC[j-1]})"></i>Layer ${j}${j==5?'+':''}: ${c[j]}</span>`).join('');}
+mc.addEventListener('click',e=>{const r=mc.getBoundingClientRect(),px=e.clientX-r.left,py=e.clientY-r.top;let b=null,bd=400;for(const o of mHit){const d=(o.x-px)**2+(o.y-py)**2;if(d<bd){bd=d;b=o.cv;}}sel=b;renderInsp();});
+mc.addEventListener('pointermove',e=>{const r=mc.getBoundingClientRect(),px=e.clientX-r.left,py=e.clientY-r.top;let b=null,bd=200;for(const o of mHit){const d=(o.x-px)**2+(o.y-py)**2;if(d<bd){bd=d;b=o;}}
+  const tp=$('mtip');if(!b){tp.style.display='none';mc.style.cursor='default';return;}mc.style.cursor='pointer';tp.textContent=`CV ${b.cv.id} · layer ${eng.cur.layers[b.cv.id]} · tₖ ${fmt(b.cv.tk)} s`;tp.style.display='block';tp.style.left=Math.min(b.x+12,r.width-170)+'px';tp.style.top=(b.y-30)+'px';});
+mc.addEventListener('pointerleave',()=>$('mtip').style.display='none');
+const stName={train:'training locally',upload:'uploading',sent:'model sent, waiting for the deadline',ready:'trained, waiting for its layer\'s turn'};
+function renderInsp(){const el=$('insp');if(!sel){el.innerHTML='<h2>Vehicle inspector</h2><p class="muted">Click a vehicle on the map to see its delay, layer, model age and aggregation weight.</p>';return;}
+  const c=sel,cur=eng.cur,j=cur.layers[c.id],v=eng.visual(cur,c,simClock);const p=eng.pos(c,simClock);const m=Math.max(...c.labelCounts);
+  el.innerHTML=`<h2>CV ${c.id} <span class="muted" style="font-weight:500">· layer ${j}</span></h2>
+  <table><tr><td>Now</td><td>${stName[v.state]}</td></tr>
+  <tr><td>Uploads this round?</td><td>${v.sched?'yes (t mod '+j+' = 0)':'no'}</td></tr>
+  <tr><td>Training time t_comp (eq. 6)</td><td>${fmt(c.tcomp)} s</td></tr>
+  <tr><td>Upload time t_upload (eq. 10)</td><td>${(c.tup*1000).toFixed(2)} ms</td></tr>
+  <tr><td>Delay tₖ (eq. 11)</td><td>${fmt(c.tk)} s</td></tr>
+  <tr><td>Last received model, sₖ</td><td>round ${c.s}</td></tr>
+  <tr><td>Age if it uploads now, aₖ = t − sₖ</td><td>${cur.round-c.s}</td></tr>
+  <tr><td>Weight in its last aggregation</td><td>${c.lastShare==null?'–':(c.lastShare*100).toFixed(1)+'%'+' (a = '+c.lastAge+')'}</td></tr>
+  <tr><td>Position</td><td>x ${p.x.toFixed(0)} m, y ${c.y.toFixed(0)} m</td></tr></table>
+  <div class="muted" style="margin-top:10px">Local data: ${c.D} samples, majority classes ${c.majority.join(', ')}</div>
+  <div class="bars">${c.labelCounts.map((n,i)=>`<div title="class ${i}: ${n}" style="height:${(n/m*100).toFixed(0)}%;background:var(${c.majority.includes(i)?'--ink':'--l5'})"></div>`).join('')}</div>`;}
+function drawSched(){const{g,w,h}=fitC($('sc'));const cur=eng.cur;const hw=w>520?w*0.48:w;const hh=w>520?h:h*0.5;
+  // histogram with boundaries
+  const mx=eng.maxDelay*1.05,nb=20,bw=mx/nb,cnt=new Array(nb).fill(0),X=v=>8+(hw-16)*v/mx;const by=[];
+  for(const c of [...eng.cvs].sort((a,b)=>a.tk-b.tk)){const b=Math.min(nb-1,Math.floor(c.tk/bw));by.push([c,b,cnt[b]++]);}
+  const cell=Math.min(14,(hh-40)/Math.max(...cnt));
+  for(const[c,b,k]of by){g.fillStyle=layerCol(cur.layers[c.id]);rr(g,X(b*bw)+1,hh-24-(k+1)*cell,X(bw)-X(0)-2,cell-2,2);g.fill();if(sel===c){g.strokeStyle=css('--ink');g.lineWidth=2;g.stroke();}}
+  for(let j=1;j*cur.sigma<mx;j++){const x=X(j*cur.sigma);g.strokeStyle=css('--ink2');g.setLineDash([4,3]);g.beginPath();g.moveTo(x,4);g.lineTo(x,hh-24);g.stroke();g.setLineDash([]);if(j<=6)txt(g,j+'σ',x,hh-8,{align:'center',col:css('--ink2'),font:'12px "IBM Plex Sans"'});}
+  // schedule grid
+  const gx=w>520?hw+16:8,gy=w>520?4:hh+6,gw=w>520?w-hw-20:w-16,gh=w>520?h-8:h-hh-10;const past=eng.hist.slice(-9);const cols=[...past.map(z=>({t:z.round,layers:z.layers,done:true})),{t:cur.round,layers:cur.layers,done:false}];
+  const rows=5,lw=30,cw=(gw-lw)/cols.length,rh=(gh-22)/rows;
+  for(let j=1;j<=rows;j++)txt(g,'L'+j+(j===5?'+':''),gx,gy+20+(j-1)*rh+rh/2+4,{col:layerCol(j),font:'700 13px "IBM Plex Sans"'});
+  cols.forEach((col,i)=>{const cnt={};for(const id in col.layers){const j=Math.min(5,col.layers[id]);cnt[j]=(cnt[j]||0)+1;}
+    txt(g,String(col.t),gx+lw+i*cw+cw/2,gy+12,{align:'center',col:col.done?css('--ink2'):css('--ink'),font:(col.done?'500':'700')+' 12px "IBM Plex Sans"'});
+    for(let j=1;j<=rows;j++){let fire;if(j<5)fire=col.t%j===0;else fire=Object.values(col.layers).some(v=>v>=5&&col.t%v===0);const n=cnt[j]||0;
+      g.fillStyle=fire&&n?layerCol(j):css('--line');g.globalAlpha=fire&&n?(col.done?0.7:1):0.6;rr(g,gx+lw+i*cw+1.5,gy+20+(j-1)*rh+1.5,cw-3,rh-3,4);g.fill();g.globalAlpha=1;
+      if(n&&cw>18)txt(g,String(n),gx+lw+i*cw+cw/2,gy+20+(j-1)*rh+rh/2+4,{align:'center',col:fire?'#fff':css('--ink2'),font:'600 12px "IBM Plex Sans"'});}});
+  const i=cols.length-1;g.strokeStyle=css('--ink');g.lineWidth=2;rr(g,gx+lw+i*cw,gy+18,cw,rows*rh+4,5);g.stroke();}
+function svgLine(id,tipId,pts,o){const s=$(id),W=s.clientWidth,Hh=s.clientHeight;if(!W)return;const L=44,R=10,T=8,B=24;const xm=Math.max(o.xmin||1,pts.length?pts[pts.length-1][0]:1);const X=v=>L+(W-L-R)*v/xm,Y=v=>T+(Hh-T-B)*(1-v/o.ym);
+  let out='';o.ticks.forEach(v=>out+=`<line x1="${L}" x2="${W-R}" y1="${Y(v)}" y2="${Y(v)}" stroke="var(--line)"/><text x="${L-6}" y="${Y(v)+4}" font-size="12" text-anchor="end" fill="var(--ink2)">${o.yf(v)}</text>`);
+  const xs=niceStep(xm/4);for(let v=0;v<=xm;v+=xs)out+=`<text x="${X(v)}" y="${Hh-6}" font-size="12" text-anchor="middle" fill="var(--ink2)">${o.xf(v)}</text>`;
+  if(o.bars)out+=o.bars.map(p=>`<rect x="${X(p[0])-Math.max(1,(W-L-R)/xm*0.35)}" y="${Y(p[1])}" width="${Math.max(1.5,(W-L-R)/xm*0.7)}" height="${Y(0)-Y(p[1])}" fill="var(--l5)" opacity=".5"/>`).join('');
+  const step=Math.max(1,Math.floor(pts.length/500));let d='';pts.forEach((p,i)=>{if(i%step&&i!==pts.length-1)return;d+=(d?'L':'M')+X(p[0]).toFixed(1)+','+Y(p[1]).toFixed(1);});
+  out+=`<path d="${d}" fill="none" stroke="${o.col}" stroke-width="2"/><line id="${id}x" y1="${T}" y2="${Hh-B}" stroke="var(--ink2)" stroke-dasharray="3 3" opacity="0"/>`;s.innerHTML=out;s._m={X,xm,L,R,W,pts,o};}
+function niceStep(x){const p=Math.pow(10,Math.floor(Math.log10(x)));const m=x/p;return(m<1.5?1:m<3.5?2:m<7.5?5:10)*p;}
+function hook(id,tipId){const s=$(id),tp=$(tipId);s.addEventListener('pointermove',e=>{const m=s._m;if(!m||!m.pts.length)return;const r=s.getBoundingClientRect(),px=e.clientX-r.left;const xv=(px-m.L)/(m.W-m.L-m.R)*m.xm;
+  let b=m.pts[0];for(const p of m.pts){if(p[0]<=xv)b=p;else break;}const ln=$(id+'x');ln.setAttribute('x1',px);ln.setAttribute('x2',px);ln.setAttribute('opacity',1);tp.textContent=m.o.tip(b);tp.style.display='block';tp.style.left=Math.min(px+10,m.W-160)+'px';tp.style.top='4px';});
+  s.addEventListener('pointerleave',()=>{tp.style.display='none';const ln=$(id+'x');if(ln)ln.setAttribute('opacity',0);});}
+hook('c1','c1t');hook('c2','c2t');
+function drawCharts(){const hs=eng.hist;
+  svgLine('c1','c1t',[[0,hs.length?eng.trainer.evaluate(eng.trainer.init()).acc:0.1]].concat(hs.map(z=>[z.t1,z.acc])),{ym:1,ticks:[0,.5,1],yf:v=>Math.round(v*100)+'%',xf:v=>v<120?Math.round(v)+' s':(v/60).toFixed(0)+' min',col:css('--ink'),xmin:30,tip:p=>`${p[0].toFixed(0)} s · accuracy ${(p[1]*100).toFixed(1)}%`});
+  const last=hs.slice(-60);const off=last.length?last[0].round:0;const sm=Math.max(1,...last.map(z=>z.sigma))*1.2;
+  svgLine('c2','c2t',last.map(z=>[z.round-off,z.sigma]),{ym:sm,ticks:[0,sm/2,sm],yf:v=>v.toFixed(1)+' s',xf:v=>'t='+Math.round(v+off),col:css('--l1'),xmin:10,bars:last.map(z=>[z.round-off,z.Nact/50*sm]),tip:p=>{const z=last[Math.round(p[0])];return`round ${z.round} · σ ${z.sigma.toFixed(2)} s · N_act ${z.Nact}`;}});}
+function sRead(){const cur=eng.cur;$('rT').textContent=cur.round;$('rS').textContent=cur.sigma.toFixed(2)+' s';$('rN').textContent=cur.sched.size+' CVs';$('rC').textContent=simClock<120?simClock.toFixed(0)+' s':(simClock/60).toFixed(1)+' min';}
+$('splay').onclick=()=>{sPlay=!sPlay;$('splay').textContent=sPlay?'Pause':'Play';};
+$('sstep').onclick=()=>{simClock=eng.cur.t1+1e-6;eng.advanceTo(simClock);drawCharts();renderInsp();};
+$('sreset').onclick=()=>{sBuild();drawCharts();};
+$('sspeed').onchange=e=>sSpeed=+e.target.value;
+for(const[id,k]of[['slambda','lambda'],['sbeta','beta'],['sseed','seed']])$(id).onchange=e=>{sOpts[k]=+e.target.value;sBuild();drawCharts();};
+
+// =====================================================================================
+//  OPEN QUESTIONS (page 3): one question at a time, paper vs changed, same seed and traffic
+// =====================================================================================
+const RSU3=[{x:-500,y:0},{x:0,y:0},{x:500,y:0}];
+const METRIC={
+ lostPct:['Local work lost when CVs leave',v=>v.toFixed(1)+'%'],lost:['Trained models lost',v=>String(v)],abandoned:['Training cut short by leaving',v=>String(v)],
+ relayed:['Models saved by relay',v=>String(v)],contribPct:['CVs that ever contributed',v=>v.toFixed(0)+'%'],ageSec:['Avg model age at aggregation',v=>v.toFixed(2)+' s'],
+ idlePct:['Time spent trained but waiting',v=>v.toFixed(1)+'%'],perMin:['Updates delivered per minute',v=>v.toFixed(0)],missed:['Scheduled CVs not ready in time',v=>String(v)],
+ stalePct:['Weight given to stale models (age ≥ 2)',v=>v.toFixed(0)+'%'],acc:['Test accuracy (stand-in task)',v=>(v*100).toFixed(1)+'%']};
+const LABQ=[
+ {title:'Vehicles really drive away',one:'Real traffic with arrivals and departures',assumes:'50 CVs drive east at 20 m/s on fixed lanes and never leave. Delays are estimated once.',
+  change:'Real traffic on a road grid: speeds 8–25 m/s, vehicles enter and leave the RSU\'s 250 m coverage.',watch:'Work lost when CVs leave, and how many CVs ever contribute.',
+  L:{mobility:'paper'},R:()=>({mobility:'real'}),rLabel:'Real traffic',metrics:['lostPct','lost','abandoned','contribPct','ageSec','acc']},
+ {title:'Are layers needed?',one:'Layers vs upload-when-done',assumes:'A CV that has finished training waits for its layer\'s turn (t mod j = 0).',
+  change:'Each CV uploads as soon as it finishes, tagged with its model version; the server mixes it in with a staleness weight (FedAsync-style).',watch:'Idle waiting, updates per minute and model age.',
+  knobs:[{k:'traffic',label:'Traffic',opts:['real','paper'],def:'real'}],L:o=>({mobility:o.traffic}),R:o=>({mobility:o.traffic,protocol:'async'}),lLabel:'ESAFL layers',rLabel:'Upload when done',metrics:['idlePct','perMin','ageSec','lostPct','acc']},
+ {title:'Relay before leaving',one:'Hand a trained model to a neighbour',assumes:'CVs cannot talk to each other; a CV that leaves with a trained model loses it.',
+  change:'A CV about to leave hands its trained model to a neighbour within 120 m that is still in coverage.',watch:'Trained models lost vs saved by relay.',
+  L:{mobility:'real'},R:()=>({mobility:'real',relay:true}),rLabel:'With V2V relay',metrics:['lost','relayed','lostPct','contribPct','acc']},
+ {title:'Tuning the layer boundaries',one:'β and N_exp in eq. (12)',assumes:'σᵗ adapts by eq. (12) with β and N_exp, which the paper does not give.',
+  change:'Try other values of β and N_exp.',watch:'Idle time, model age and scheduled CVs that miss their slot.',
+  knobs:[{k:'beta',label:'β',opts:[0.1,0.5,1],def:1},{k:'nexpScale',label:'N_exp ×',opts:[0.5,1,1.5],def:1.5}],L:{mobility:'paper'},R:o=>({mobility:'paper',beta:+o.beta,nexpScale:+o.nexpScale}),rLabel:'Other β / N_exp',metrics:['idlePct','ageSec','missed','perMin','acc']},
+ {title:'The aggregation maths',one:'λ^a weights and dropping the old model',assumes:'λ = 1.35 gives older models more weight, and the new global model is only the average of this round\'s uploads (eq. 21).',
+  change:'Try λ < 1 (fresher models count more), and/or keep the old global model in the average for CVs that did not upload.',watch:'How much weight stale models get, and accuracy.',
+  knobs:[{k:'lambda',label:'λ',opts:[0.75,1,1.35],def:0.75},{k:'keep',label:'Keep old global',opts:['yes','no'],def:'yes'}],L:{mobility:'paper'},R:o=>({mobility:'paper',lambda:+o.lambda,keepGlobal:o.keep==='yes'}),rLabel:'Other aggregation',metrics:['stalePct','ageSec','acc']},
+ {title:'More than one RSU',one:'Handover along a highway',assumes:'One RSU and one server.',change:'Three RSUs along a highway hand vehicles over to each other.',watch:'Work lost at the coverage edge and updates per minute.',
+  L:{mobility:'real',geometry:'highway',rsus:[{x:0,y:0}]},R:()=>({mobility:'real',geometry:'highway',rsus:RSU3}),lLabel:'One RSU',rLabel:'Three RSUs',metrics:['lostPct','lost','abandoned','perMin','acc']},
+ {title:'Adaptive local work',one:'Train on less data before leaving',assumes:'Every CV does a full local pass, however soon it will leave.',
+  change:'A CV that will leave soon trains on only part of its data (at least 15%) so it finishes in time.',watch:'Training cut short, work lost, and accuracy.',
+  L:{mobility:'real'},R:()=>({mobility:'real',adaptive:true}),rLabel:'Adaptive local work',metrics:['abandoned','lost','lostPct','contribPct','acc']},
+ {title:'Issues in the paper itself',one:'Modelling, maths and experiments',text:[
+  'Vehicles never leave in the model or the experiments, although leaving coverage is the stated motivation; departures are listed as future work.',
+  'At 20 m/s a car crosses the 500 m area in about 25 s, yet experiments run for up to 10,000 s.',
+  'Delays are estimated once (Alg. 1, line 3) and never updated as vehicles move.',
+  'Mobility barely changes the delay: in the paper\'s numbers upload takes about 1 ms and training about 2 s.',
+  'Table I\'s CPU cycles (~10⁹ per sample) give training times thousands of times longer than Fig. 4\'s 0–10 s delays, and eq. (9) applies distance loss twice.',
+  'Algorithm 1 sends the global model to every CV each round; §IV-D sends it only to the CVs that just uploaded.',
+  'λ > 1 gives stale models more weight, the opposite of standard asynchronous FL; λ = 1.35 comes from a sweep, not from analysis.',
+  'Eq. (21) discards the previous global model every round.',
+  'Convergence section: Assumption 7 is never stated (a drafting note is left in its place), Assumption 4 carries a note, the constants are unspecified, no proof is given, and λ^a is unbounded against Assumption 8.',
+  'Eq. (19) gives a negative age at t = 0; eq. (12) is described as only increasing σ but can also shrink it.',
+  'Baselines are only FedAvg and FedCS, with no asynchronous or semi-asynchronous method (FedAsync, FedBuff, FedAT).',
+  '"Communication-efficient" is claimed but not measured; no error bars or number of runs; σ_init, N_exp, β, ξ and r(w) are not given.']},
+];
+let qi=0,qKnob={},labL=null,labR=null,labClock=0,labPlay=true,labSpeed=3,labAccT=0;
+function renderQList(){$('qlist').innerHTML=LABQ.map((q,i)=>`<button role="tab" aria-selected="${i===qi}" data-i="${i}"><b>${q.text?'':'Q'+(i+1)+' · '}${esc(q.title)}</b><span>${esc(q.one)}</span></button>`).join('');
+  for(const b of $('qlist').querySelectorAll('button'))b.onclick=()=>{qi=+b.dataset.i;qKnob={};renderQList();renderQ();};}
+function esc(s){return String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));}
+function knobVals(q){const o={};for(const k of q.knobs||[])o[k.k]=qKnob[k.k]!==undefined?qKnob[k.k]:k.def;return o;}
+function buildLab(){const q=LABQ[qi];if(q.text){labL=labR=null;return;}const o=knobVals(q);const base={seed:+($('labseed')?.value||1)};
+  labL=new ESAFLLAB.Lab(Object.assign({},base,typeof q.L==='function'?q.L(o):q.L));labR=new ESAFLLAB.Lab(Object.assign({},base,q.R(o)));labClock=0;labAccT=0;}
+function renderQ(){const q=LABQ[qi];const B=$('qbody');
+  if(q.text){B.innerHTML=`<h2 style="font-size:22px;font-family:Literata,serif">${esc(q.title)}</h2><p class="note" style="color:var(--ink2);margin:6px 0 0">Points from reading the paper closely. They need no simulation, and several can be raised with the authors directly.</p><ol class="issues">${q.text.map(t=>`<li>${esc(t)}</li>`).join('')}</ol>`;buildLab();return;}
+  B.innerHTML=`<h2 style="font-size:22px;font-family:Literata,serif">Q${qi+1} · ${esc(q.title)}</h2>
+  <div class="qhead"><div><small>The paper assumes</small>${esc(q.assumes)}</div><div><small>We change</small>${esc(q.change)}</div><div><small>Watch</small>${esc(q.watch)}</div></div>
+  <div class="ctrl"><button class="btn pri" id="lplay">${labPlay?'Pause':'Play'}</button><button class="btn" id="lreset">Restart</button>
+   <label>Speed<select id="lspeed">${[1,3,10].map(v=>`<option ${v===labSpeed?'selected':''} value="${v}">${v}×</option>`).join('')}</select></label>
+   ${(q.knobs||[]).map(k=>`<label>${esc(k.label)}<select data-k="${k.k}">${k.opts.map(v=>`<option ${String(v)===String(knobVals(q)[k.k])?'selected':''}>${v}</option>`).join('')}</select></label>`).join('')}
+   <label>Seed<select id="labseed">${[1,2,3].map(v=>`<option>${v}</option>`).join('')}</select></label><span class="note" id="lclock" style="margin-left:auto;font-variant-numeric:tabular-nums"></span></div>
+  <div class="pair" style="margin-top:12px">
+   <div class="card"><h2>As in the paper${q.lLabel?': '+esc(q.lLabel):''}</h2><div class="fig labfig"><canvas id="lcL"></canvas></div></div>
+   <div class="card"><h2>Changed: ${esc(q.rLabel)}</h2><div class="fig labfig"><canvas id="lcR"></canvas></div></div></div>
+  <div class="legend" id="lablegend"></div>
+  <div class="row2" style="margin-top:12px;grid-template-columns:minmax(0,1.2fr) minmax(0,1fr)">
+   <div class="card"><table class="mtab" id="mtab" style="margin-top:0"></table></div>
+   <div class="card"><h2>Test accuracy over time (stand-in task)</h2><div class="fig chart" style="margin-top:6px"><svg id="lacc"></svg><div class="tip" id="lacct"></div></div>
+    <div class="legend"><span><i style="background:var(--ink2)"></i>as in the paper</span><span><i style="background:var(--l1)"></i>changed</span></div></div></div>`;
+  $('lplay').onclick=()=>{labPlay=!labPlay;$('lplay').textContent=labPlay?'Pause':'Play';};$('lreset').onclick=()=>{buildLab();};
+  $('lspeed').onchange=e=>labSpeed=+e.target.value;$('labseed').onchange=()=>buildLab();
+  for(const sel of B.querySelectorAll('select[data-k]'))sel.onchange=e=>{qKnob[e.target.dataset.k]=e.target.value;buildLab();};
+  hook('lacc','lacct');buildLab();
+  const geo=labL.view,ar=(geo.x1-geo.x0)/(geo.y1-geo.y0);for(const f of B.querySelectorAll('.labfig'))f.style.aspectRatio=ar.toFixed(3);if(ar>1.8)B.querySelector('.pair').style.gridTemplateColumns='minmax(0,1fr)';
+  $('lablegend').innerHTML=(labR.C.protocol==='async'||labL.C.protocol==='async'?'':[1,2,3,4].map(j=>`<span><i style="background:var(${LC[j-1]})"></i>layer ${j}</span>`).join(''))+
+   `<span><i style="background:transparent;border:2px solid var(--l1)"></i>trained, waiting for its turn</span><span><i style="background:var(--up)"></i>upload</span><span style="color:var(--warn)">✕ trained model lost</span><span>✕ training cut short</span>${q.metrics.includes('relayed')?'<span style="color:var(--l3)">- - relay to neighbour</span>':''}<span><i style="background:var(--far,var(--line))"></i>outside the FL system</span>`;}
+function drawLab(cv,sim){const{g,w,h}=fitC(cv);const V=sim.view,sc=Math.min(w/(V.x1-V.x0),h/(V.y1-V.y0));const ox=(w-(V.x1-V.x0)*sc)/2,oy=(h-(V.y1-V.y0)*sc)/2;
+  const X=x=>ox+(x-V.x0)*sc,Y=y=>oy+(y-V.y0)*sc;const k=Math.max(0.55,Math.min(1,w/520));
+  g.fillStyle=css('--bg');g.fillRect(ox,oy,(V.x1-V.x0)*sc,(V.y1-V.y0)*sc);
+  g.strokeStyle=css('--road');g.lineWidth=Math.max(3,8*sc);for(const rd of sim.roads){g.beginPath();if(rd.ax==='x'){g.moveTo(X(rd.lo),Y(rd.c));g.lineTo(X(rd.hi),Y(rd.c));}else{g.moveTo(X(rd.c),Y(rd.lo));g.lineTo(X(rd.c),Y(rd.hi));}g.stroke();}
+  if(sim.C.mobility!=='paper')for(const r of sim.C.rsus){g.fillStyle=css('--prussian');g.globalAlpha=0.06;g.beginPath();g.arc(X(r.x),Y(r.y),sim.C.R*sc,0,7);g.fill();g.globalAlpha=0.5;g.strokeStyle=css('--prussian');g.lineWidth=1;g.setLineDash([4,4]);g.stroke();g.setLineDash([]);g.globalAlpha=1;}
+  const rs=sim.C.rsus.map(r=>[X(r.x),Y(r.y)]);
+  for(const v of sim.vs){if(!v.alive&&!v.inSys)continue;const x=X(v.x),y=Y(v.y);const r=4.5*k;
+    if(!v.inSys){g.fillStyle=css('--l5');g.globalAlpha=0.25;g.beginPath();g.arc(x,y,r*0.7,0,7);g.fill();g.globalAlpha=1;continue;}
+    const col=sim.C.protocol==='async'?css('--l1'):layerCol(Math.min(5,v.layer||1));
+    if(v.state==='upload'||(v.upStart!=null&&sim.t-v.upStart<0.35&&(v.state==='sent'||v.state==='train'))){let br=rs[0],bd=1e9;for(const p of rs){const d=Math.hypot(p[0]-x,p[1]-y);if(d<bd){bd=d;br=p;}}const f=clamp((sim.t-v.upStart)/0.35);
+      g.strokeStyle=css('--up');g.globalAlpha=0.35;g.lineWidth=1.2;g.beginPath();g.moveTo(x,y);g.lineTo(...br);g.stroke();g.globalAlpha=1;g.fillStyle=css('--up');rr(g,x+(br[0]-x)*f-4*k,y+(br[1]-y)*f-3*k,8*k,6*k,1.5);g.fill();}
+    if(v.state==='ready'){g.strokeStyle=col;g.lineWidth=2;g.beginPath();g.arc(x,y,r,0,7);g.stroke();}else{g.fillStyle=col;g.beginPath();g.arc(x,y,r,0,7);g.fill();}}
+  for(const e of sim.events){const a=1-(sim.t-e.t)/2.5;if(a<=0)continue;g.save();g.globalAlpha=a;
+    if(e.type==='lost'||e.type==='cut'){const x=X(e.x),y=Y(e.y),s=6*k;g.strokeStyle=e.type==='lost'?css('--warn'):css('--ink2');g.lineWidth=2.2;g.beginPath();g.moveTo(x-s,y-s);g.lineTo(x+s,y+s);g.moveTo(x+s,y-s);g.lineTo(x-s,y+s);g.stroke();}
+    if(e.type==='relay'){g.strokeStyle=css('--l3');g.lineWidth=2;g.setLineDash([4,3]);g.beginPath();g.moveTo(X(e.x),Y(e.y));g.lineTo(X(e.x2),Y(e.y2));g.stroke();g.setLineDash([]);}
+    g.restore();}
+  for(const p of rs){drawRSU(g,p[0],p[1],0.75*k,1,null);}
+  const lastAgg=sim.events.filter(e=>e.type==='agg').pop();if(lastAgg&&sim.C.protocol!=='async')for(const p of rs)pulse(g,p[0],p[1],(sim.t-lastAgg.t)/0.5,0.7*k);}
+function drawLabStats(){const q=LABQ[qi];if(q.text||!labL)return;const a=labL.metrics(),b=labR.metrics();
+  $('mtab').innerHTML=`<tr><th>After ${labClock.toFixed(0)} s</th><th>Paper</th><th>Changed</th></tr>`+q.metrics.map(k=>{const M=METRIC[k];const mx=Math.max(Math.abs(a[k]),Math.abs(b[k]),1e-9);
+    return`<tr><td>${esc(M[0])}</td><td>${M[1](a[k])}<span class="mbar" style="width:${(36*Math.abs(a[k])/mx).toFixed(0)}px"></span></td><td>${M[1](b[k])}<span class="mbar" style="width:${(36*Math.abs(b[k])/mx).toFixed(0)}px;background:var(--l1)"></span></td></tr>`;}).join('');
+  $('lclock').textContent=labClock.toFixed(0)+' s simulated';}
+function drawLabAcc(){const s=$('lacc'),W=s.clientWidth,Hh=s.clientHeight;if(!W||!labL)return;const L=40,R=8,T=8,B=22;const xm=Math.max(20,labClock);const X=v=>L+(W-L-R)*v/xm,Y=v=>T+(Hh-T-B)*(1-v);
+  const path=pts=>{const st=Math.max(1,Math.floor(pts.length/400));let d='';pts.forEach((p,i)=>{if(i%st&&i!==pts.length-1)return;d+=(d?'L':'M')+X(p[0]).toFixed(1)+','+Y(p[1]).toFixed(1);});return d;};
+  let o='';[0,.5,1].forEach(v=>o+=`<line x1="${L}" x2="${W-R}" y1="${Y(v)}" y2="${Y(v)}" stroke="var(--line)"/><text x="${L-6}" y="${Y(v)+4}" font-size="12" text-anchor="end" fill="var(--ink2)">${v*100}%</text>`);
+  const xs=niceStep(xm/4);for(let v=0;v<=xm;v+=xs)o+=`<text x="${X(v)}" y="${Hh-5}" font-size="12" text-anchor="middle" fill="var(--ink2)">${Math.round(v)} s</text>`;
+  o+=`<path d="${path(labL.accHist)}" fill="none" stroke="${css('--ink2')}" stroke-width="2"/><path d="${path(labR.accHist)}" fill="none" stroke="${css('--l1')}" stroke-width="2"/><line id="laccx" y1="${T}" y2="${Hh-B}" stroke="var(--ink2)" stroke-dasharray="3 3" opacity="0"/>`;
+  s.innerHTML=o;s._m={X,xm,L,R,W,pts:labR.accHist,o:{tip:p=>{const a=labL.accHist.filter(z=>z[0]<=p[0]).pop();return`${p[0].toFixed(0)} s · paper ${a?(a[1]*100).toFixed(1):'–'}% · changed ${(p[1]*100).toFixed(1)}%`;}}};}
+
+// ---------------- routing + loop ----------------
+let view='walk';
+function route(){view=location.hash==='#simulator'?'sim':location.hash==='#questions'?'lab':'walk';$('walk').hidden=view!=='walk';$('sim').hidden=view!=='sim';$('lab').hidden=view!=='lab';
+  $('nav-walk').setAttribute('aria-current',view==='walk'?'page':'false');$('nav-sim').setAttribute('aria-current',view==='sim'?'page':'false');$('nav-q').setAttribute('aria-current',view==='lab'?'page':'false');
+  if(view==='lab'){vPlay=false;$('vplay').textContent='Play';if(!$('qlist').children.length){renderQList();renderQ();}}
+  if(view==='sim'){vPlay=false;$('vplay').textContent='Play';if(!eng)sBuild();requestAnimationFrame(drawCharts);}else{layoutStage();renderV();}}
+addEventListener('hashchange',route);
+let fc=0,lastRound=-1,inspT=0;
+function loop(now){const dt=Math.min(0.1,(now-vLast)/1000);vLast=now;
+  if(view==='walk'){if(vPlay){vT+=dt*vRate;if(vT>=TOT){vT=TOT-0.001;vPlay=false;$('vplay').textContent='Replay';}}renderV();}
+  else if(view==='lab'){CC={};if(labL){if(labPlay){labClock+=dt*labSpeed;const okL=labL.advanceTo(labClock,14),okR=labR.advanceTo(labClock,14);if(!okL||!okR)labClock=Math.min(labL.t,labR.t);}
+    drawLab($('lcL'),labL);drawLab($('lcR'),labR);if(fc++%10===0){drawLabStats();drawLabAcc();}}}
+  else if(eng){CC={};if(sPlay){simClock+=dt*sSpeed;const ok=eng.advanceTo(simClock,25);if(!ok)simClock=eng.t;}
+    drawSimMap();if(fc++%3===0)drawSched();sRead();if(eng.round!==lastRound){lastRound=eng.round;drawCharts();}if(sel&&now-inspT>250){inspT=now;renderInsp();}}
+  requestAnimationFrame(loop);}
+document.addEventListener('keydown',e=>{if(view==='walk'&&e.code==='Space'&&e.target.tagName!=='SELECT'&&e.target.tagName!=='BUTTON'){e.preventDefault();$('vplay').click();}});
+layoutStage();route();requestAnimationFrame(loop);
+}
+</script>
+</body>
+</html>

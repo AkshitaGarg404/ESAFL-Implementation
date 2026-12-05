@@ -1,0 +1,15 @@
+saved -> figures/fig4_calibrated/fig5_mnist_round.png
+saved -> figures/fig4_calibrated/fig7_mnist_time.png
+
+Final test accuracy (mnist, mean of last 5 evaluations):
+  FedAvg  0.9709   (simulated time 20675s)
+  FedCS   0.9647   (simulated time 8000s)
+  ESAFL   0.9489   (simulated time 3722s)
+  ESAFL vs FedCS: -1.64%  (paper: +3.54% MNIST, +33.23% CIFAR-10)
+
+Lambda sweep (mnist): final accuracy (mean of last 5 evaluations)
+  lambda=0.75   test 0.9611   val 0.9582
+  lambda=1.0    test 0.9609   val 0.9574
+  lambda=1.35   test 0.9489   val 0.9458
+saved -> figures/fig4_calibrated/fig9_mnist_lambda.png
+CAL_DONE

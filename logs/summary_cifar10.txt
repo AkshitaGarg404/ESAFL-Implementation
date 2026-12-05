@@ -1,0 +1,9 @@
+saved -> figures/fig6_cifar10_round.png
+saved -> figures/fig8_cifar10_time.png
+
+Final test accuracy (cifar10, mean of last 5 evaluations):
+  FedAvg  0.5641   (simulated time 187996s)
+  FedCS   0.5447   (simulated time 10000s)
+  ESAFL   0.4868   (simulated time 18632s)
+  ESAFL vs FedCS: -10.63%  (paper: +3.54% MNIST, +33.23% CIFAR-10)
+CIFAR_DONE
