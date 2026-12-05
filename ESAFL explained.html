@@ -851,6 +851,13 @@ const LABQ=[
   'Eq. (19) gives a negative age at t = 0; eq. (12) is described as only increasing σ but can also shrink it.',
   'Baselines are only FedAvg and FedCS, with no asynchronous or semi-asynchronous method (FedAsync, FedBuff, FedAT).',
   '"Communication-efficient" is claimed but not measured; no error bars or number of runs; σ_init, N_exp, β, ξ and r(w) are not given.']},
+ /* KNOWN BUGS IN THIS PAGE (found 2026-12-05, to fix in the major project) */
+ {title:'Known bugs in this page',one:'To fix before relying on the results',intro:'Bugs in this visualiser itself, not in the paper. Recorded for later; nothing below has been fixed yet.',text:[
+  'Simulator tab: every scheduled CV always delivers (ESAFL.finishRound has no deadline check), so N_act equals the number scheduled. Eq. (12) then reacts only to the t mod j pattern: in round 0 every layer uploads, σ roughly halves, and σ saw-tooths after that. Fix: count only CVs whose tₖ fits σᵗ·j, as the Lab engine already does. (Arguably the paper has the same round-0 effect.)',
+  'Q6 "More than one RSU": RSUs 500 m apart with R = 250 m leave a gap of about 5–17 m on the highway lanes (|y| = 36–44 m). Vehicles leave() in the gap, lose their work, and joinedOnce stops them rejoining at the next RSU, so handover is never modelled. Fix: R ≈ 260 m or spacing ≈ 480 m, and allow rejoining.',
+  'Inconsistency: vehicles present at the start are joined in the constructor without setting joinedOnce, so they can rejoin, while later arrivals cannot.',
+  'Accuracy everywhere uses the synthetic stand-in trainer; only system metrics (lost work, age, idle time) are meaningful until MNIST is plugged in.',
+  'To verify and add to the paper issues: the Fig. 9 legend reads λ = 0.74 / 1.36 while the text says 0.75 / 1.35, and the curves may not support the text\'s claim that 1.35 is best.']},
 ];
 let qi=0,qKnob={},labL=null,labR=null,labClock=0,labPlay=true,labSpeed=3,labAccT=0;
 function renderQList(){$('qlist').innerHTML=LABQ.map((q,i)=>`<button role="tab" aria-selected="${i===qi}" data-i="${i}"><b>${q.text?'':'Q'+(i+1)+' · '}${esc(q.title)}</b><span>${esc(q.one)}</span></button>`).join('');
@@ -860,7 +867,7 @@ function knobVals(q){const o={};for(const k of q.knobs||[])o[k.k]=qKnob[k.k]!==u
 function buildLab(){const q=LABQ[qi];if(q.text){labL=labR=null;return;}const o=knobVals(q);const base={seed:+($('labseed')?.value||1)};
   labL=new ESAFLLAB.Lab(Object.assign({},base,typeof q.L==='function'?q.L(o):q.L));labR=new ESAFLLAB.Lab(Object.assign({},base,q.R(o)));labClock=0;labAccT=0;}
 function renderQ(){const q=LABQ[qi];const B=$('qbody');
-  if(q.text){B.innerHTML=`<h2 style="font-size:22px;font-family:Literata,serif">${esc(q.title)}</h2><p class="note" style="color:var(--ink2);margin:6px 0 0">Points from reading the paper closely. They need no simulation, and several can be raised with the authors directly.</p><ol class="issues">${q.text.map(t=>`<li>${esc(t)}</li>`).join('')}</ol>`;buildLab();return;}
+  if(q.text){B.innerHTML=`<h2 style="font-size:22px;font-family:Literata,serif">${esc(q.title)}</h2><p class="note" style="color:var(--ink2);margin:6px 0 0">${esc(q.intro||'Points from reading the paper closely. They need no simulation, and several can be raised with the authors directly.')}</p><ol class="issues">${q.text.map(t=>`<li>${esc(t)}</li>`).join('')}</ol>`;buildLab();return;}
   B.innerHTML=`<h2 style="font-size:22px;font-family:Literata,serif">Q${qi+1} · ${esc(q.title)}</h2>
   <div class="qhead"><div><small>The paper assumes</small>${esc(q.assumes)}</div><div><small>We change</small>${esc(q.change)}</div><div><small>Watch</small>${esc(q.watch)}</div></div>
   <div class="ctrl"><button class="btn pri" id="lplay">${labPlay?'Pause':'Play'}</button><button class="btn" id="lreset">Restart</button>

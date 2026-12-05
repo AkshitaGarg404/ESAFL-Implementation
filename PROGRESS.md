@@ -166,7 +166,7 @@ Running runs are checked every 3 minutes with `python replicate.py status --ref 
 
 ### Diagnostic findings so far (partial)
 
-- **D1 (ξ = 0):** at round 250 the accuracy matches the regularised run within 0.0004 for every λ. At our settings the MCP term is negligible: ξ·∇r ≤ 0.01 × 0.01 = 10⁻⁴ per weight. The paper gives no μ/γ, so we can't say whether its regulariser was stronger. Either way, it doesn't explain ESAFL's gap.
+- **D1 (ξ = 0): concluded, stopped early at round ~340 to free CPU.** At every evaluation up to round ~340 (34 checkpoints), accuracy matched the regularised run within 0.001 for every λ, with no drift. At our settings the MCP term is negligible: ξ·∇r ≤ 0.01 × 0.01 = 10⁻⁴ per weight. The paper gives no μ/γ, so we can't say whether its regulariser was stronger. Either way, it doesn't explain ESAFL's gap.
 - **Why T2 fails at τ = 4 s.** Averaged over 400 s of mobility, the classes covered by FedCS's selected CVs compare with the full data as follows:
 
   | FedCS τ | CVs selected per round | CVs never selected | Rarest class share (full data 7.3%) | TV distance to full label distribution |
