@@ -70,7 +70,7 @@ STYLE = {"fedavg": ("FedAvg", "tab:blue", "^"), "fedcs": ("FedCS", "tab:green", 
 # 02 and 03 produced digit-identical FedAvg/FedCS logs).
 ESAFL_ONLY_KEYS = {"SIGMA_INIT", "SIGMA_BETA", "N_EXPECTED", "SIGMA_MIN", "SIGMA_MAX",
                    "RELAYER_EVERY_ROUND", "LAMBDA", "LAMBDA_SWEEP", "INITIAL_SYNC_ROUND",
-                   "XI", "REG_TYPE", "MCP_MU", "MCP_GAMMA", "REG_GRAD_AT", "AGE_CAP"}
+                   "XI", "REG_TYPE", "MCP_MU", "MCP_GAMMA", "REG_GRAD_AT", "AGE_CAP", "BROADCAST_TO_ALL"}
 IGNORED_KEYS = {"RESULTS_DIR"}                    # where results go doesn't change them
 SHARED_CODE = ["esafl/config.py", "esafl/data.py", "esafl/models.py", "esafl/vehicles.py",
                "esafl/client.py", "esafl/aggregation.py"]

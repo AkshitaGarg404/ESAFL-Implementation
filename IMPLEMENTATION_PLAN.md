@@ -65,6 +65,7 @@ The figures add: T = 2000 rounds (MNIST, Fig. 5) and T = 2500 rounds (CIFAR-10, 
 5. **Eq. (16)/(21) indices.** They write u_j^t; by context it is u_k^t (Eq. 15).
 6. **Algorithm 1 vs. §IV-A.** Algorithm 1 clusters once before training, but §IV-A defines a per-round assignment m^t_{k,j} with a dynamic σ_t. The default re-assigns every round (`RELAYER_EVERY_ROUND=true`).
 7. **Round indexing.** Algorithm 1 loops t = 0..T−1, but Eq. (14) (t % j == 0) would make every layer active at t = 0, and Eq. (12) starts at σ_1. We index rounds t = 1..T.
+8. **Who receives the global model.** §IV-C says the RSU broadcasts the new model only "to the CVs that uploaded models". Algorithm 1 (lines 5–7: every CV "Receive[s] the broadcast global model ω^t" each round), §IV-D and Eqs. (18)/(21) imply every CV receives it each round. `BROADCAST_TO_ALL` selects between them. Iterations 00–03 used the §IV-C reading; iteration 04 tests the Algorithm 1 reading (see `PROGRESS.md`).
 
 ## 4. Design decisions that the paper leaves open (all in `config.env` as `[ASSUMPTION]`)
 

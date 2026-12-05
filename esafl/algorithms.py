@@ -186,7 +186,11 @@ def run_esafl(cfg) -> dict:
       train_start[k] : simulated time CV k started its current local training
       need[k]        : its delay t_k estimated at that start (Eq. 11)
     A CV is "ready" when train_start + need <= end of the current round.
+
+    BROADCAST_TO_ALL=true switches to the Algorithm 1 reading (see run_esafl_alg1).
     """
+    if cfg.BROADCAST_TO_ALL:
+        return run_esafl_alg1(cfg)
     s = _Setup(cfg)
     s.history["age_max"], s.history["top_weight"] = [], []    # per-round staleness diagnostics
     K = cfg.NUM_CVS
@@ -254,6 +258,74 @@ def run_esafl(cfg) -> dict:
         s.log(t, sim_time, n_act, sigma=sigma)
         sigma = update_deadline(sigma, n_act, cfg.N_EXPECTED, cfg.SIGMA_BETA,
                                 cfg.SIGMA_MIN, cfg.SIGMA_MAX)
+    return s.history
+
+
+def run_esafl_alg1(cfg) -> dict:
+    """ESAFL, Algorithm 1 reading: the global model reaches EVERY CV each round.
+
+    Paper basis:
+      * Algorithm 1, lines 6-7: "for CV k in K in parallel do: Receive the broadcast
+        global model w^t", inside the loop over rounds;
+      * Sec. IV-D: "During each global iteration t, once the CVs receive the global
+        model w^t, they train and update their respective local models";
+      * Eq. (18) uses the current global model w^t; Eq. (21) aggregates w_k^t.
+    (Sec. IV-C instead says the model is broadcast only to the uploaders; that is
+     the reading of run_esafl. IMPLEMENTATION_PLAN.md lists the contradiction.)
+
+    Timing: a CV scheduled in round t (Eq. 15) starts training "just in time",
+    t_k seconds before the deadline, from the newest global model broadcast by
+    then. So its base is at most about j rounds old (j = its layer), and it never
+    sits idle on a finished, stale model.
+    Age for the AoI weight is unchanged: Eqs. (19)-(20) define s_k(t) by
+    membership of Pi(t'), i.e. the last round the CV uploaded.
+    """
+    from collections import deque
+
+    s = _Setup(cfg)
+    s.history["age_max"], s.history["top_weight"], s.history["base_lag_max"] = [], [], []
+    K = cfg.NUM_CVS
+    sigma = cfg.SIGMA_INIT
+    sim_time = 0.0
+    last_sync = np.full(K, cfg.INITIAL_SYNC_ROUND, dtype=int)     # Eq. (19)
+    # Broadcast history: (time broadcast, round index, model). w^1 = w^0 at time 0.
+    broadcasts = deque([(0.0, 1, s.global_state)], maxlen=200)
+    s.log(0, sim_time, 0, sigma=sigma, force=True)
+
+    for t in range(1, cfg.ROUNDS + 1):
+        round_end = sim_time + sigma
+        need = s.net.total_delay(sim_time)                          # Eq. (11), current estimate
+        layers = assign_layers(need, sigma)                          # Eq. (13)
+        scheduled = layer_is_active(t, layers)                       # Eqs. (14)-(15)
+
+        start = np.maximum(0.0, round_end - need)                    # just-in-time start
+        lost = s.net.crossed_boundary(start, round_end)
+        uploaders = np.where(scheduled & ~lost)[0]                   # Pi(t)
+
+        states, sizes, ages, lags = [], [], [], []
+        for k in uploaders:
+            # newest global model the CV had received when it started training
+            _, r_base, base = max((b for b in broadcasts if b[0] <= start[k]), key=lambda b: b[0])
+            states.append(s.train(k, base, use_regulariser=True))
+            sizes.append(s.sizes[k])
+            ages.append(t - last_sync[k])                             # Eq. (20)
+            lags.append(t - r_base)
+
+        if states:
+            w_ages = [min(a, cfg.AGE_CAP) for a in ages] if cfg.AGE_CAP > 0 else ages
+            w = aoi_weights(sizes, w_ages, cfg.LAMBDA)               # Eq. (21)
+            s.global_state = weighted_average(states, w)
+            s.history["age_max"].append(int(max(ages)))
+            s.history["top_weight"].append(float(max(w) / sum(w)))
+            s.history["base_lag_max"].append(int(max(lags)))
+        last_sync[uploaders] = t
+        broadcasts.append((round_end, t + 1, s.global_state))        # w^{t+1} to every CV
+
+        n_act = len(uploaders)
+        sim_time = round_end
+        s.log(t, sim_time, n_act, sigma=sigma)
+        sigma = update_deadline(sigma, n_act, cfg.N_EXPECTED, cfg.SIGMA_BETA,
+                                cfg.SIGMA_MIN, cfg.SIGMA_MAX)       # Eq. (12)
     return s.history
 
 

@@ -52,7 +52,8 @@ These were set before any iteration was judged.
 | 00 | Original settings (literal Eq. 9, with upload loss) | ❌ | ❌ | ✅ | ❌ | ❌ | 1/5 | baseline |
 | 01 | Drop the extra d^−α term in Eq. 9 | ❌ | ❌ | ✅ | ❌ | ✅ | 2/5 | superseded by 02 |
 | 02 | Delays calibrated to Fig. 4, no upload loss | ❌ | ❌ | ✅ | ❌ | ✅ | 2/5 | **kept** (best Fig. 4 match) |
-| 03 | + bounded AoI weight (Assumption 8), `AGE_CAP=4` | | | | | | | running |
+| 03 | + bounded AoI weight (Assumption 8), `AGE_CAP=4` | ❌ | ❌ | ✅ | ❌ | ✅ | 2/5 | **kept** (λ=1.35 +1.1 pt; T1 missed by 0.07 pt) |
+| 04 | + global model broadcast to all CVs (Algorithm 1), `BROADCAST_TO_ALL=true` | | | | | | | running |
 
 ---
 
@@ -108,6 +109,41 @@ A side effect matches the paper's argument. Delays are now mostly computation, w
 
 **Change:** new flag `AGE_CAP`, with W(a) = λ^min(a, AGE_CAP). The paper gives no value. We use 4, because Fig. 3 shows four layers and a layer-4 CV uploads every 4 rounds, so its regular age is 4. This bounds W_max at 1.35⁴ ≈ 3.3. Only the *weight* is capped; the true age is still logged.
 
-**Settings:** iteration 02 + `AGE_CAP=4`.
+**Settings:** iteration 02 + `AGE_CAP=4`. FedAvg, FedCS and ESAFL λ=1.0 were reused from iteration 02, because the cap cannot change them (with λ=1, 1^a = 1).
+
+**Results:** 2/5, but a clear improvement. Details in `results/iterations/03_age_cap/`.
+
+| | FedAvg | FedCS | ESAFL λ=0.75 | ESAFL λ=1.0 | ESAFL λ=1.35 |
+|---|---|---|---|---|---|
+| Final test acc. | **0.971** | 0.965 | 0.961 | 0.961 | 0.960 (was 0.949) |
+
+- **The weight collapse is gone.** No round gave any single model more than 50% of the weight (iteration 00: 9% of rounds).
+- **λ = 1.35 gained 1.1 points** and now ties the other λ values (all within 0.001).
+- **T1 missed by 0.07 points.** ESAFL 0.9602 vs. the threshold 0.9609.
+
+**Where it fell short:**
+- **ESAFL plateaus at about 0.961 for every λ**, below FedCS (0.965) and FedAvg (0.971). Since λ no longer matters, the gap comes from what ESAFL aggregates, not how it weights it.
+- **Models are still trained from old global models.** Some are up to 20 rounds old, although the largest layer index is about 6. Two reasons:
+  - A CV that finishes before its scheduled round sits idle on its finished model and keeps waiting.
+  - Only uploaders receive the new global model (our §IV-C reading), so a waiting CV can't refresh its base.
+
+**Decision:** kept. It is strictly better than 02 and fixes a violation of the paper's own assumptions.
+
+## Iteration 04: global model broadcast to every CV (Algorithm 1)
+
+**Paper justification.** The paper contradicts itself here (now listed among the inconsistencies):
+- **§IV-C:** the RSU "broadcasts the aggregated model ... to the CVs that uploaded models". Iterations 00–03 followed this.
+- **Algorithm 1, lines 5–7:** inside the loop over rounds, "for CV k ∈ K in parallel do: Receive the broadcast global model ω^t". That means every CV, every round.
+- **§IV-D:** "During each global iteration t, once the CVs receive the global model w^t, they train and update their respective local models". Eq. (18) uses the current w^t, and Eq. (21) aggregates w_k^t, a model from the *current* round.
+
+Algorithm 1, §IV-D and both equations agree with each other, so they outweigh the single sentence in §IV-C.
+
+**Change:** new flag `BROADCAST_TO_ALL`, implemented in `run_esafl_alg1` in `esafl/algorithms.py`.
+- A CV scheduled in round t (Eq. 15) starts training t_k seconds before the deadline, "just in time".
+- It starts from the newest global model broadcast by then. So its base is at most about j rounds old (j = its layer), and it never waits idle on a stale model.
+- The AoI age is unchanged: Eqs. (19)–(20) define s_k by the last round the CV uploaded.
+- A new diagnostic, `base_lag_max`, logs how old the base models are.
+
+**Settings:** iteration 03 + `BROADCAST_TO_ALL=true`. Only the three ESAFL runs execute; the baselines are reused automatically.
 
 **Results:** *(running)*
