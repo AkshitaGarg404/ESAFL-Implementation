@@ -54,7 +54,7 @@ These were set before any iteration was judged.
 | 02 | Delays calibrated to Fig. 4, no upload loss | ❌ | ❌ | ✅ | ❌ | ✅ | 2/5 | **kept** (best Fig. 4 match) |
 | 03 | + bounded AoI weight (Assumption 8), `AGE_CAP=4` | ❌ | ❌ | ✅ | ❌ | ✅ | 2/5 | **kept** (λ=1.35 +1.1 pt; T1 missed by 0.07 pt) |
 | 04 | + global model broadcast to all CVs (Algorithm 1), `BROADCAST_TO_ALL=true` | ❌ | ❌ | ✅ | ❌ | ✅ | 2/5 | neutral, **not adopted** (no measurable effect) |
-| 05 | iteration 03 + FedCS τ = ESAFL's mean round time (1.86 s) | | | | | | | running |
+| 05 | iteration 03 + FedCS τ = ESAFL's mean round time (1.86 s) | ❌ | ✅ | ✅ | ❌ | ✅ | **3/5** | **kept** (best so far) |
 | 06 | iteration 03 + `N_EXPECTED=35` (4 layers, as in Fig. 3) + FedCS τ = ESAFL's mean round time (2.90 s) | | | | | | | running |
 
 ---
@@ -211,7 +211,21 @@ Running runs are checked every 3 minutes with `python replicate.py status --ref 
 
 **Change:** `FEDCS_DEADLINE=1.86`. Only FedCS re-runs. ESAFL never reads τ, so iteration 03's ESAFL results are copied, and FedAvg is reused automatically.
 
-**Results:** *(running)*
+**Results: 3/5. T2 now passes.**
+
+| | FedAvg | FedCS (τ = 1.86 s) | ESAFL λ=0.75 | ESAFL λ=1.0 | ESAFL λ=1.35 |
+|---|---|---|---|---|---|
+| Final test acc. | 0.971 | **0.933** | 0.961 | 0.961 | 0.960 |
+| Uploads per round | 50 | 9 | ~25 (true mean, see below) | | |
+
+- **ESAFL beats FedCS by +2.9%** (paper: +3.54%), and FedCS is the worst method, as in the paper.
+- **Same mechanism as the paper.** FedCS keeps pace until round ~400, then plateaus at ~0.93 on its class-biased subset of about 9 CVs (§VI-B-1). D2's τ = 2 s run behaves the same way and ends at 0.935.
+
+**Where it fell short:**
+- **T1:** ESAFL is still 1.1 points below FedAvg per round. That is expected when ESAFL aggregates about 25 models per round and FedAvg aggregates 50.
+- **T4:** λ makes no difference (all within 0.001).
+
+**Decision:** kept. It is the best so far, and the τ rule was fixed before the result.
 
 
 ---
