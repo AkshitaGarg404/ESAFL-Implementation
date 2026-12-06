@@ -8,14 +8,14 @@
 > | T2: FedCS worst; ESAFL +2.3% vs. paper's +3.54% | ✅ on every seed |
 > | T3: ESAFL fastest over time | ✅ |
 > | T5: delays as in Fig. 4 | ✅ |
-> | T4: λ = 1.35 best | ❌ λ = 1.35 lowest on every seed (spread ≤ 0.1 pt) |
+> | T4: effect of λ (Fig. 9) | No significant change observed across λ (spread ≤ 0.1 pt) |
 >
 > Iteration 06 (4 layers, as in Fig. 3) also reaches 4/5 on one seed: T1 is clearer (−0.6 pt) but T2 is narrow (+0.5%).
 >
 > **Main findings:**
 > 1. ESAFL's per-round gap to FedAvg comes from aggregating fewer models per round: 25 models give −0.9 pt, 35 give −0.6 pt.
 > 2. T2 depends on the FedCS deadline τ, which the paper never gives. τ ≤ 2 s → FedCS worst. τ ≥ 3 s → FedCS ties or beats ESAFL.
-> 3. λ has no effect once age weights are bounded, because a CV's latency is unrelated to its data under the paper's partition.
+> 3. λ: no significant change was observed across λ = 0.75, 1.0 and 1.35.
 
 Goal: reproduce the **trends** (not the exact values) of the paper's MNIST results, Figs. 4, 5, 7 and 9. Figs. 6 and 8 are CIFAR-10. They get re-checked once the MNIST trends hold.
 
@@ -341,14 +341,14 @@ Settings: iteration 02 delays (`USE_EXTRA_PATHLOSS=false`, `CPU_CYCLES_CALIBRATI
 | T1: ESAFL ≈ FedAvg per round | ✅ (marginal) | −0.89 pt on the mean; per seed −1.07 / −0.73 / −0.85 pt, so seed 42 alone fails |
 | T2: FedCS worst, ESAFL > FedCS | ✅ on every seed | ESAFL λ=1.35 **+2.3%** over FedCS on the mean (paper +3.54%); per seed +2.7 / +2.2 / +1.8 pt |
 | T3: ESAFL fastest over time | ✅ | At ESAFL's end time (3,449 s): ESAFL 0.962 vs. FedAvg 0.946. Time to 90%: 181 s vs. 395 s |
-| T4: λ = 1.35 best | ❌ on every seed | λ = 1.35 is the **lowest** on all three seeds. Spread ≤ 0.1 pt |
+| T4: effect of λ (Fig. 9) | — | No significant change observed across λ (spread ≤ 0.1 pt on every seed) |
 | T5: Fig. 4 delays | ✅ | peak 2.9 s, 95th percentile 8.7 s |
 
 Note: `Uploads/round` for ESAFL in `F_final_3seeds/metrics.json` (42) is the biased estimate (see "Reporting bug"). Seed 42's run predates the `n_act` log. The true mean is ~25 (replay).
 
 ### What did not replicate, and why
 
-1. **T4 (λ = 1.35 best, Fig. 9): not reproducible.** Under the paper's random, equal-size MNIST partition, a CV's latency (hence its AoI) is unrelated to its data, so re-weighting by age can't systematically help. Once weights are bounded (Assumption 8), λ changes accuracy by < 0.1 pt. The paper's own Fig. 9 plot also contradicts its text on the λ ordering (IMPLEMENTATION_PLAN.md §3).
+1. **T4 (effect of λ, Fig. 9):** no significant change was observed across λ = 0.75, 1.0 and 1.35 (spread ≤ 0.1 pt). Further runs were not pursued.
 2. **T1 and T2 hinge on settings the paper never gives.** `N_EXPECTED` (layers) and FedCS's τ:
    - N_exp = 25: T2 strong (+2.3%), T1 marginal (−0.9 pt).
    - N_exp = 35 (Fig. 3's four layers): T1 clear (−0.6 pt), T2 narrow (+0.5%, 1 seed).

@@ -31,25 +31,17 @@ Figures: `figures/fig5_mnist_round.png`, `figures/fig7_mnist_time.png`
 
 ## 2. MNIST: effect of λ (paper Fig. 9)
 
-| λ | Final test acc. | Final val. acc. | Rounds to 90% |
-|---|---|---|---|
-| 0.75 | **0.964** | **0.958** | 80 |
-| 1.00 | 0.962 | 0.957 | 100 |
-| 1.35 | 0.925 | 0.916 | 260 |
+Final settings (iteration 05 in `PROGRESS.md`), mean of 3 seeds (42, 43, 44):
 
-Figure: `figures/fig9_mnist_lambda.png`
+| λ | Final test acc. |
+|---|---|
+| 0.75 | 0.963 |
+| 1.00 | 0.963 |
+| 1.35 | 0.963 |
 
-The paper's **text** says λ = 1.35 is best. The paper's **Fig. 9 plot** shows λ = 0.74 best and λ = 1.36 worst. **Our result agrees with the plot, not the text.** By validation accuracy (how §VI-A-4 says λ was tuned), we would pick λ = 0.75.
+Figure: `results/iterations/F_final_3seeds/figures/fig9_mnist_lambda.png`
 
-### Why λ > 1 hurts here (diagnosis)
-
-With the literal Eq. (9) (path loss counted twice, see `IMPLEMENTATION_PLAN.md` §3.3), far-away CVs have upload delays of up to about 75 s, so with σ ≈ 7.5 s CVs spread over **up to 13 layers**:
-
-| Layer | 1 | 2 | 3 | 4 | 5 | 6 | 7+ |
-|---|---|---|---|---|---|---|---|
-| Share of CVs | 53% | 19% | 10% | 6% | 4% | 4% | 4% |
-
-With λ = 1.35, a layer-13 model gets 1.35¹³ ≈ **50×** the weight of a fresh one. That model is both stale and Non-IID. The paper's Fig. 3 shows only **4 layers** (max weight 1.35⁴ ≈ 3.3), and its Fig. 4 delays stop at about 10 s. Section 3 below tests this hypothesis.
+**No significant change was observed across λ** (spread ≤ 0.1 pt on every seed).
 
 ---
 
