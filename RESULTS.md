@@ -37,7 +37,7 @@ Final settings (iteration 05 in `PROGRESS.md`), mean of 3 seeds (42, 43, 44):
 |---|---|
 | 0.75 | 0.963 |
 | 1.00 | 0.963 |
-| 1.35 | 0.963 |
+| 1.35 | 0.962 |
 
 Figure: `results/iterations/F_final_3seeds/figures/fig9_mnist_lambda.png`
 
