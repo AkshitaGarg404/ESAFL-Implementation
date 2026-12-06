@@ -1,0 +1,104 @@
+{
+ "delays": {
+  "peak_s": 2.851288490622375,
+  "median_s": 2.9918361557711517,
+  "p95_s": 8.719183298682891,
+  "max_s": 10.633039927356059,
+  "t_comp_min_s": 1.1624360820090482,
+  "t_comp_max_s": 10.630954030701531
+ },
+ "esafl_end_time_s": 3449.483877419191,
+ "methods": {
+  "mnist_fedavg": {
+   "seeds": 3,
+   "final_acc": 0.9713666666666668,
+   "final_acc_per_seed": [
+    0.97088,
+    0.9726800000000001,
+    0.9705400000000001
+   ],
+   "final_val_acc": 0.9679066666666666,
+   "final_train_loss": 0.045798907082901186,
+   "rounds_to_90": 43.333333333333336,
+   "time_to_90_s": 395.3912879700849,
+   "total_time_s": 18488.980643442137,
+   "acc_at_esafl_end_time": 0.9456666666666668,
+   "mean_uploads": 50.0
+  },
+  "mnist_fedcs": {
+   "seeds": 1,
+   "final_acc": 0.9647399999999999,
+   "final_acc_per_seed": [
+    0.9647399999999999
+   ],
+   "final_val_acc": 0.9625600000000001,
+   "final_train_loss": 0.06640432483894743,
+   "rounds_to_90": 50.0,
+   "time_to_90_s": 200.0,
+   "total_time_s": 8000.0,
+   "acc_at_esafl_end_time": 0.9571,
+   "mean_uploads": 35.0
+  },
+  "mnist_esafl_lam0.75": {
+   "seeds": 3,
+   "final_acc": 0.96326,
+   "final_acc_per_seed": [
+    0.96112,
+    0.9656800000000001,
+    0.96298
+   ],
+   "final_val_acc": 0.9599466666666667,
+   "final_train_loss": 0.09819172858396985,
+   "rounds_to_90": 80.0,
+   "time_to_90_s": 158.10148700651052,
+   "total_time_s": 3449.483877419191,
+   "acc_at_esafl_end_time": 0.9627666666666667,
+   "mean_uploads": 41.52333333333333,
+   "max_age": 20,
+   "rounds_one_model_over_50pct": 0.0,
+   "final_sigma_s": 1.780438085301354
+  },
+  "mnist_esafl_lam1.0": {
+   "seeds": 3,
+   "final_acc": 0.9631333333333334,
+   "final_acc_per_seed": [
+    0.9609,
+    0.9657,
+    0.9628
+   ],
+   "final_val_acc": 0.9595466666666667,
+   "final_train_loss": 0.1004328000120902,
+   "rounds_to_90": 83.33333333333333,
+   "time_to_90_s": 163.4305652791578,
+   "total_time_s": 3449.483877419191,
+   "acc_at_esafl_end_time": 0.9625333333333334,
+   "mean_uploads": 41.52333333333333
+  },
+  "mnist_esafl_lam1.35": {
+   "seeds": 3,
+   "final_acc": 0.9625266666666666,
+   "final_acc_per_seed": [
+    0.9601799999999999,
+    0.96538,
+    0.9620200000000001
+   ],
+   "final_val_acc": 0.9585733333333333,
+   "final_train_loss": 0.10566961935095609,
+   "rounds_to_90": 93.33333333333333,
+   "time_to_90_s": 180.5957780646946,
+   "total_time_s": 3449.483877419191,
+   "acc_at_esafl_end_time": 0.9620666666666667,
+   "mean_uploads": 41.52333333333333,
+   "max_age": 20,
+   "rounds_one_model_over_50pct": 0.0,
+   "final_sigma_s": 1.780438085301354
+  }
+ },
+ "trends": {
+  "T1": true,
+  "T2": false,
+  "T3": true,
+  "T4": false,
+  "T5": true
+ }
+}

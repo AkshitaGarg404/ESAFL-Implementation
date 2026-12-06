@@ -1,0 +1,99 @@
+{
+ "delays": {
+  "peak_s": 2.851288490622375,
+  "median_s": 2.9918361557711517,
+  "p95_s": 8.719183298682891,
+  "max_s": 10.633039927356059,
+  "t_comp_min_s": 1.1624360820090482,
+  "t_comp_max_s": 10.630954030701531
+ },
+ "esafl_end_time_s": 5806.995156949652,
+ "methods": {
+  "mnist_fedavg": {
+   "seeds": 1,
+   "final_acc": 0.97088,
+   "final_acc_per_seed": [
+    0.97088
+   ],
+   "final_val_acc": 0.9683599999999999,
+   "final_train_loss": 0.04573615530853107,
+   "rounds_to_90": 40.0,
+   "time_to_90_s": 413.49583800650845,
+   "total_time_s": 20674.779208501364,
+   "acc_at_esafl_end_time": 0.9545,
+   "mean_uploads": 50.0
+  },
+  "mnist_fedcs": {
+   "seeds": 1,
+   "final_acc": 0.9602400000000001,
+   "final_acc_per_seed": [
+    0.9602400000000001
+   ],
+   "final_val_acc": 0.95624,
+   "final_train_loss": 0.09115550735987835,
+   "rounds_to_90": 50.0,
+   "time_to_90_s": 145.0000000000001,
+   "total_time_s": 5799.999999999877,
+   "acc_at_esafl_end_time": 0.9603,
+   "mean_uploads": 24.0
+  },
+  "mnist_esafl_lam0.75": {
+   "seeds": 1,
+   "final_acc": 0.9659800000000001,
+   "final_acc_per_seed": [
+    0.9659800000000001
+   ],
+   "final_val_acc": 0.96296,
+   "final_train_loss": 0.07702237326439754,
+   "rounds_to_90": 60.0,
+   "time_to_90_s": 194.41769288657886,
+   "total_time_s": 5806.995156949652,
+   "acc_at_esafl_end_time": 0.966,
+   "mean_uploads": 34.923,
+   "max_age": 6,
+   "rounds_one_model_over_50pct": 0.0,
+   "final_sigma_s": 2.9373103468652957
+  },
+  "mnist_esafl_lam1.0": {
+   "seeds": 1,
+   "final_acc": 0.96546,
+   "final_acc_per_seed": [
+    0.96546
+   ],
+   "final_val_acc": 0.96312,
+   "final_train_loss": 0.07805718471218874,
+   "rounds_to_90": 60.0,
+   "time_to_90_s": 194.41769288657886,
+   "total_time_s": 5806.995156949652,
+   "acc_at_esafl_end_time": 0.9663,
+   "mean_uploads": 34.923,
+   "max_age": 6,
+   "rounds_one_model_over_50pct": 0.0,
+   "final_sigma_s": 2.9373103468652957
+  },
+  "mnist_esafl_lam1.35": {
+   "seeds": 1,
+   "final_acc": 0.9651200000000001,
+   "final_acc_per_seed": [
+    0.9651200000000001
+   ],
+   "final_val_acc": 0.9618,
+   "final_train_loss": 0.08155432319008835,
+   "rounds_to_90": 60.0,
+   "time_to_90_s": 194.41769288657886,
+   "total_time_s": 5806.995156949652,
+   "acc_at_esafl_end_time": 0.9656,
+   "mean_uploads": 34.923,
+   "max_age": 6,
+   "rounds_one_model_over_50pct": 0.0,
+   "final_sigma_s": 2.9373103468652957
+  }
+ },
+ "trends": {
+  "T1": true,
+  "T2": true,
+  "T3": true,
+  "T4": false,
+  "T5": true
+ }
+}
