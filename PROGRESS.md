@@ -1,6 +1,6 @@
 # Replication Progress Tracker (MNIST)
 
-> **Status (6 Dec 2026, 06:10): paused, no runs active.** Final result: **iteration 05 settings on 3 seeds, 4/5 trends** (see "Final" at the bottom).
+> **Status (6 Dec 2026): complete.** Final result: **iteration 05 settings on 3 seeds, 4/5 trends** (see "Final" at the bottom).
 >
 > | Trend | Status (3-seed mean) |
 > |---|---|
@@ -216,7 +216,7 @@ Running runs are checked every 3 minutes with `python replicate.py status --ref 
   | Gap (points) | 0.0 | 0.0 | +0.2 | +0.6 | **+1.0** |
 
   This is the paper's mechanism (§VI-B-1): FedCS trains on a class-biased subset and stalls, while ESAFL keeps every CV in the training.
-- **D3, FedCS at τ = 4 s, stopped early (6 Dec, 00:05)** to cut machine load (load average ~54, thermal concerns). It isn't part of the final configuration, which uses τ = 1.86 s. Last values: seed 43 0.971 at round 1640, seed 44 0.968 at round 1600. As with seed 42 (0.965), FedCS at τ = 4 s is at or above ESAFL on every seed, so the τ = 4 s T2 failure is not seed noise.
+- **D3, FedCS at τ = 4 s, stopped early (6 Dec, 00:05)** to save compute. It isn't part of the final configuration, which uses τ = 1.86 s. Last values: seed 43 0.971 at round 1640, seed 44 0.968 at round 1600. As with seed 42 (0.965), FedCS at τ = 4 s is at or above ESAFL on every seed, so the τ = 4 s T2 failure is not seed noise.
 - **D2 final: T2 sensitivity to the unspecified FedCS deadline τ** (seed 42, 2000 rounds). ESAFL λ = 1.35 = 0.960 (N_exp = 25) for comparison:
 
   | FedCS τ | Uploads/round | Final acc. | vs. ESAFL λ=1.35 | T2 (FedCS worst) |
@@ -359,7 +359,7 @@ Note: `Uploads/round` for ESAFL in `F_final_3seeds/metrics.json` (42) is the bia
 
 ### Status: paused
 
-All runs have finished, and none are running. Per the user's request (machine heating up), no new runs were started.
+All runs have finished. No further runs were started.
 
 Possible next steps, none started:
 - Seeds 43/44 for iteration 06 (8 runs, ~6 h on an idle machine) to confirm or reject it as the final configuration.

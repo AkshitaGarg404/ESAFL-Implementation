@@ -6,6 +6,8 @@ A simple PyTorch replication of
 
 The project simulates 50 connected vehicles (CVs) driving past one roadside unit (RSU). It trains a federated model with **ESAFL** (the paper's method) and with the two baselines, **FedAvg** and **FedCS**.
 
+**Result:** 4 of the paper's 5 MNIST trends are reproduced (3 seeds). See [§6](#6-results).
+
 ---
 
 ## 1. Quick start
@@ -45,7 +47,7 @@ The baselines:
 - **FedAvg:** every CV trains every round, and the RSU waits for the slowest one.
 - **FedCS:** only CVs with `t_k ≤ τ` take part, and each round lasts `τ`.
 
-In all three schemes, an upload is **lost** if the CV drives out of the RSU's area before finishing.
+With the default `config.env`, an upload is **lost** in all three schemes if the CV drives out of the RSU's area before finishing (`MOBILITY_UPLOAD_LOSS`). The final results turn this off, because the paper doesn't model upload loss.
 
 ## 3. Code map
 
@@ -64,8 +66,14 @@ esafl/
   aggregation.py        Eqs. (5), (16), (21)
   algorithms.py         FedAvg, FedCS, ESAFL (Algorithm 1, Eqs. 12-21)
 tests/test_equations.py hand-computed checks for each equation
+replicate.py            replication loop: runs an iteration, checks the 5 trends, writes figures + trends.md
+replay_schedule.py      timing-only replay of ESAFL's schedule (no training, ~1 min)
 IMPLEMENTATION_PLAN.md  equation -> code mapping, paper inconsistencies, design decisions
 CODE_REVIEW_ROADMAP.md  suggested order for reviewing the code
+PROGRESS.md             replication log: every iteration, what changed, why, and the result
+RESULTS.md              first runs with the paper's settings read literally
+results/iterations/     one folder per iteration (figures, metrics.json, trends.md, raw histories)
+docs/esafl_explained.html  interactive explainer of the method (open in a browser)
 ```
 
 ## 4. Changing assumptions
@@ -91,4 +99,36 @@ Details are in `IMPLEMENTATION_PLAN.md` §3. In short:
 
 ## 6. Results
 
-See `RESULTS.md` (filled in after the full runs finish) and `figures/`.
+The defaults in `config.env` read the paper literally. The final replication changes five settings, each justified in `PROGRESS.md`:
+
+```
+USE_EXTRA_PATHLOSS=false  MOBILITY_UPLOAD_LOSS=false  CPU_CYCLES_CALIBRATION=2e-4  AGE_CAP=4  FEDCS_DEADLINE=1.86
+```
+
+MNIST, 2000 rounds, mean of seeds 42/43/44 (`results/iterations/F_final_3seeds/`):
+
+| Method | Final test acc. |
+|---|---|
+| FedAvg | 0.971 |
+| FedCS (τ = 1.86 s) | 0.940 |
+| ESAFL λ = 0.75 / 1.0 / 1.35 | 0.963 / 0.963 / 0.962 |
+
+| Paper claim | Reproduced? |
+|---|---|
+| ESAFL ≈ FedAvg per round (Fig. 5) | Yes, 0.9 points below |
+| ESAFL beats FedCS (Fig. 5) | Yes, +2.2 points (paper: +3.54%) |
+| ESAFL much faster than FedAvg in time (Fig. 7) | Yes, 90% in 181 s vs. 395 s |
+| λ = 1.35 best (Fig. 9) | No significant change was observed across λ |
+| Delays of 1–10 s (Fig. 4) | Yes, peak 2.9 s, 95th percentile 8.7 s |
+
+The paper doesn't report the FedCS deadline τ, and the ESAFL vs. FedCS result depends on it: for τ ≥ 3 s, FedCS ties or beats ESAFL. Details are in `PROGRESS.md`.
+
+**Reproduce** (one seed is about 6 h on a laptop CPU; runs go in parallel):
+
+```bash
+python replicate.py run --iter my_final --seeds 42 43 44 \
+  $(sed 's/^/--set /' results/iterations/F_final_3seeds/overrides.txt)
+python replicate.py analyze --iter my_final      # figures + trends.md
+```
+
+The paper PDF is not included (IEEE copyright). See the reference at the top.

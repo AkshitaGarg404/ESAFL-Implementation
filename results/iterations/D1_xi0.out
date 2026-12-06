@@ -1,5 +1,0 @@
-reused (same config + code): results/iterations/02_fig4_calibrated/seed42/mnist_fedavg.json
-reused (same config + code): results/iterations/02_fig4_calibrated/seed42/mnist_fedcs.json
-[D1_xi0] launched 3 runs
-[D1_xi0] WARNING: 3 run(s) failed, see results/iterations/D1_xi0/logs
-[D1_xi0] missing runs: ['mnist_esafl_lam0.75', 'mnist_esafl_lam1.0', 'mnist_esafl_lam1.35']

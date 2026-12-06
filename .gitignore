@@ -1,7 +1,33 @@
-data/
+# --- Python / tooling ---------------------------------------------------
 __pycache__/
 *.pyc
 .pytest_cache/
-logs_run_all.txt
-*.tar.gz
+.ipynb_checkpoints/
+.venv/
+venv/
+
+# --- OS / editor ----------------------------------------------------------
 .DS_Store
+.vscode/
+.idea/
+.claude/settings.local.json
+
+# --- Datasets (downloaded automatically by torchvision, ~400 MB) ----------
+data/
+
+# --- Paper PDF: IEEE copyright, do not publish. Keep it locally. ----------
+*.pdf
+
+# --- Local working files (kept on disk, not published) --------------------
+# ad-hoc launch scripts and run logs from early experiments
+logs/
+logs_run_all.txt
+# replication-driver stdout and bookkeeping
+results/iterations/*.out
+results/iterations/**/*.fp
+results/iterations/**/STOPPED*
+# drafts of our own project report
+report_drafts/
+# archives / backups
+*.tar.gz
+*.bundle

@@ -1,5 +1,7 @@
 # Results
 
+> **These are the first runs, with the paper's settings read literally.** The final, corrected replication (4 of 5 trends on MNIST, 3 seeds) is in [`PROGRESS.md`](PROGRESS.md) ("Final" section) and in `results/iterations/F_final_3seeds/`. Section 2 below already shows the final λ results.
+
 All runs use `config.env` as committed (seed 42) unless stated otherwise. "Final accuracy" is the mean test accuracy over the last 5 evaluations (one every 10 rounds). Raw histories are in `results/*.json`; each file stores the exact config it ran with.
 
 ---
@@ -72,7 +74,15 @@ With the literal Eq. (9), our delays (tail up to 75 s) do not match the paper's 
 
 ## 4. CIFAR-10 (paper Figs. 6 and 8)
 
-*(Running, 2500 rounds each. Logs: `logs/cifar10_*.log`. Summary appears in `logs/summary_cifar10.txt`.)*
+Original settings only (literal Eq. 9, seed 42, 2500 rounds). Not re-run with the final settings.
+
+| Method | Final test acc. |
+|---|---|
+| FedAvg | 0.564 |
+| FedCS (τ = 4 s) | 0.545 |
+| ESAFL (λ = 1.35) | 0.487 |
+
+Figures: `figures/fig6_cifar10_round.png`, `figures/fig8_cifar10_time.png`
 
 ---
 
